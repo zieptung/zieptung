@@ -20,20 +20,20 @@
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.1021a5e2fc.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.b00df744bb.svg">
-  <img src="profile/cards/stats-dark.1021a5e2fc.svg" alt="GitHub stats: 65 contributions and 63 commits in the past year" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.79058a89fb.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.485d3dd5e1.svg">
+  <img src="profile/cards/stats-dark.79058a89fb.svg" alt="GitHub stats: 69 contributions and 67 commits in the past year" width="49%">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.9ec793a2ed.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.e85ddd87d1.svg">
-  <img src="profile/cards/languages-dark.9ec793a2ed.svg" alt="Top languages: JavaScript, C#, PHP" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.a25d1097d8.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.2c894a5fae.svg">
+  <img src="profile/cards/languages-dark.a25d1097d8.svg" alt="Top languages: JavaScript, C#, PHP" width="49%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.55a4d0597a.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.1b42c33aaa.svg">
-  <img src="profile/cards/streak-dark.55a4d0597a.svg" alt="Contribution graph: current streak 0 days, longest 3 days" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.8493974713.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.08c6811039.svg">
+  <img src="profile/cards/streak-dark.8493974713.svg" alt="Contribution graph: current streak 1 days, longest 3 days" width="100%">
 </picture>
 
 <a href="https://github.com/zieptung/StudentCourseRegistrationSystem"><picture>
