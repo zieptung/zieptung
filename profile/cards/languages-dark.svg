@@ -21,14 +21,14 @@ text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:n
 <text x="598" y="52" font-size="16" text-anchor="end" class="m">share per repo</text>
 
 <rect x="32" y="92" width="566" height="14" rx="7" fill="#0d1117"/>
-<g clip-path="url(#bar)"><rect x="32.0" y="92" width="278.7" height="14" fill="#f1e05a" class="grow" style="animation-delay:0.40s"/><rect x="313.7" y="92" width="139.4" height="14" fill="#7355dd" class="grow" style="animation-delay:0.55s"/><rect x="456.1" y="92" width="138.9" height="14" fill="#4F5D95" class="grow" style="animation-delay:0.70s"/></g>
+<g clip-path="url(#bar)"><rect x="32.0" y="92" width="278.7" height="14" fill="#f1e05a" class="grow" style="animation-delay:0.40s"/><rect x="313.7" y="92" width="139.4" height="14" fill="#178600" class="grow" style="animation-delay:0.55s"/><rect x="456.1" y="92" width="138.9" height="14" fill="#4F5D95" class="grow" style="animation-delay:0.70s"/></g>
 <g class="rise" style="animation-delay:0.60s">
   <circle cx="39" cy="154" r="7" fill="#f1e05a"/>
   <text x="56" y="160" font-size="18">JavaScript</text>
   <text x="578" y="160" font-size="18" text-anchor="end" class="m">49.5%</text>
 </g>
 <g class="rise" style="animation-delay:0.72s">
-  <circle cx="39" cy="200" r="7" fill="#7355dd"/>
+  <circle cx="39" cy="200" r="7" fill="#178600"/>
   <text x="56" y="206" font-size="18">C#</text>
   <text x="578" y="206" font-size="18" text-anchor="end" class="m">25.0%</text>
 </g>

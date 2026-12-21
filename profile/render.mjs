@@ -4,6 +4,7 @@
 import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import subsetFont from 'subset-font';
@@ -583,12 +584,16 @@ await mkdir(cardsDir, { recursive: true });
 for (const f of await readdir(cardsDir)) if (f.endsWith('.svg')) await unlink(path.join(cardsDir, f));
 
 const files = [];
+// A short content hash per card, added to image URLs in README.md so GitHub's
+// image cache cannot keep serving an old card after it changes.
+const versions = {};
 for (const mode of ['dark', 'light']) {
   const t = config.theme[mode];
   const out = async (name, content) => {
     const file = `${name}-${mode}.svg`;
     await writeFile(path.join(cardsDir, file), content);
     files.push(file);
+    versions[file] = createHash('sha1').update(content).digest('hex').slice(0, 10);
   };
   await out('header', await header(t));
   await out('about', await about(t));
@@ -604,9 +609,9 @@ for (const mode of ['dark', 'light']) {
 // ---------- README ----------
 
 const pic = (name, alt, width) => `<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/${name}-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/${name}-light.svg">
-  <img src="profile/cards/${name}-dark.svg" alt="${esc(alt)}" width="${width}">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/${name}-dark.svg?v=${versions[`${name}-dark.svg`]}">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/${name}-light.svg?v=${versions[`${name}-light.svg`]}">
+  <img src="profile/cards/${name}-dark.svg?v=${versions[`${name}-dark.svg`]}" alt="${esc(alt)}" width="${width}">
 </picture>`;
 
 const s = streaks(data.calendar);
@@ -639,7 +644,7 @@ await writeFile(path.join(root, 'README.md'), readme);
 
 const previewBody = (mode) => readme
   .replace(/<!--.*?-->\n/, '')
-  .replace(/<picture>\s*<source[^>]*>\s*<source[^>]*>\s*<img src="profile\/cards\/([\w-]+)-dark\.svg"([^>]*)>\s*<\/picture>/g, (_, n, rest) => `<img src="cards/${n}-${mode}.svg"${rest}>`);
+  .replace(/<picture>\s*<source[^>]*>\s*<source[^>]*>\s*<img src="profile\/cards\/([\w-]+)-dark\.svg\?v=\w+"([^>]*)>\s*<\/picture>/g, (_, n, rest) => `<img src="cards/${n}-${mode}.svg"${rest}>`);
 const preview = `<!doctype html><html><head><meta charset="utf-8"><title>Profile preview</title>
 <style>body{margin:0;font:14px system-ui}section{padding:24px 0}h2{margin:0 0 12px;text-align:center;font-weight:500}
 .dark{background:#0d1117;color:#e6edf3}.light{background:#fff;color:#1f2328}
