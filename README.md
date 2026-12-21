@@ -22,7 +22,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg">
-  <img src="profile/cards/stats-dark.svg" alt="GitHub stats: 65 contributions and 63 commits in the past year" width="49%">
+  <img src="profile/cards/stats-dark.svg" alt="GitHub stats: 66 contributions and 64 commits in the past year" width="49%">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg">
@@ -33,7 +33,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg">
-  <img src="profile/cards/streak-dark.svg" alt="Contribution graph: current streak 0 days, longest 3 days" width="100%">
+  <img src="profile/cards/streak-dark.svg" alt="Contribution graph: current streak 1 days, longest 3 days" width="100%">
 </picture>
 
 <a href="https://github.com/zieptung/StudentCourseRegistrationSystem"><picture>
