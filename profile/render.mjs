@@ -1,0 +1,642 @@
+// Draws every profile card as an animated SVG (light and dark) into profile/cards/
+// and writes README.md. Cards use CSS keyframes only: no scripts, no external files.
+// Edit profile/config.json, not this file, to change what the cards say.
+import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import sharp from 'sharp';
+import subsetFont from 'subset-font';
+import * as simpleIcons from 'simple-icons';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.dirname(here);
+const require = createRequire(import.meta.url);
+const config = JSON.parse(await readFile(path.join(here, 'config.json'), 'utf8'));
+const dataFile = path.join(here, 'data', 'github.json');
+const cardsDir = path.join(here, 'cards');
+
+const LOOP = 12; // seconds per animation cycle
+const MONO = 0.6; // JetBrains Mono advance width, in em
+
+// ---------- data ----------
+
+const real = existsSync(dataFile) ? JSON.parse(await readFile(dataFile, 'utf8')) : null;
+const data = real || sampleData();
+const sample = !real;
+if (sample) console.log('No profile/data/github.json: drawing cards with labelled sample data.');
+
+function sampleData() {
+  const end = new Date();
+  const calendar = [];
+  for (let i = 364; i >= 0; i--) {
+    const d = new Date(end);
+    d.setUTCDate(d.getUTCDate() - i);
+    calendar.push({ date: d.toISOString().slice(0, 10), count: (i * 7) % 11 > 6 ? (i % 5) + 1 : 0 });
+  }
+  return {
+    fetchedAt: end.toISOString(),
+    source: 'sample',
+    totals: { contributions: 120, commits: 100, prs: 6, issues: 3, stars: 4, repos: 5, followers: 3 },
+    repos: [
+      { name: 'a', stars: 0, languages: [{ name: 'JavaScript', color: null, size: 10 }] },
+      { name: 'b', stars: 0, languages: [{ name: 'C#', color: null, size: 10 }] },
+    ],
+    calendar,
+  };
+}
+
+// ---------- helpers ----------
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const textWidth = (str, size) => str.length * size * MONO;
+const fmt = (n) => Number(n).toLocaleString('en-US');
+
+function fit(str, size, maxWidth) {
+  const max = Math.floor(maxWidth / (size * MONO));
+  return str.length <= max ? str : str.slice(0, Math.max(1, max - 3)) + '...';
+}
+
+function wrap(str, size, maxWidth, maxLines) {
+  const max = Math.floor(maxWidth / (size * MONO));
+  const lines = [];
+  let line = '';
+  for (const word of str.split(/\s+/)) {
+    if (!line) line = word;
+    else if ((line + ' ' + word).length <= max) line += ' ' + word;
+    else { lines.push(line); line = word; }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    lines[maxLines - 1] = fit(lines[maxLines - 1] + ' ...', size, maxWidth);
+  }
+  return lines;
+}
+
+function luminance(hex) {
+  const [r, g, b] = hex.replace('#', '').match(/../g).map((h) => {
+    const c = parseInt(h, 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+// Brand colours that vanish on the card background fall back to the text colour.
+function readable(hex, t, mode) {
+  const l = luminance(hex);
+  if (mode === 'dark' && l < 0.04) return t.text;
+  if (mode === 'light' && l > 0.8) return t.text;
+  return hex;
+}
+
+const iconIndex = new Map(Object.values(simpleIcons).filter((i) => i && i.slug).map((i) => [i.slug, i]));
+
+// A brand logo from simple-icons, or a plain line icon with a short label when none exists.
+function icon(slug, fallback, x, y, size, t, mode, opts = {}) {
+  const si = iconIndex.get(slug);
+  if (si) {
+    const k = size / 24;
+    return `<path transform="translate(${x} ${y}) scale(${k})" fill="${readable('#' + si.hex, t, mode)}" d="${si.path}"/>`;
+  }
+  const label = fallback || slug.slice(0, 2);
+  const fs = size * (label.length > 2 ? 0.3 : 0.4);
+  const r = size / 2;
+  const cx = x + r, cy = y + r;
+  const hex = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2;
+    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  const color = opts.color ? readable(opts.color, t, mode) : t.accent;
+  const shape = opts.shape === 'square'
+    ? `<rect x="${x + 1}" y="${y + 1}" width="${size - 2}" height="${size - 2}" rx="${size * 0.18}" fill="${color}"/>`
+    : `<polygon points="${hex}" fill="none" stroke="${color}" stroke-width="2"/>`;
+  const labelColor = opts.shape === 'square' ? '#ffffff' : color;
+  return shape + `<text x="${cx}" y="${cy + fs * 0.36}" text-anchor="middle" font-size="${fs}" class="b" fill="${labelColor}">${esc(label)}</text>`;
+}
+
+const arrow = (x, y, color) =>
+  `<path d="M${x} ${y + 12}L${x + 12} ${y}M${x + 3} ${y}H${x + 12}V${y + 9}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+const star = (cx, cy, r, color) => {
+  const pts = Array.from({ length: 10 }, (_, i) => {
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    const rr = i % 2 ? r * 0.45 : r;
+    return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  return `<polygon points="${pts}" fill="${color}"/>`;
+};
+
+const prompt = (x, y, cmd, t, size = 20) =>
+  `<text x="${x}" y="${y}" font-size="${size}"><tspan fill="${t.accent}" class="b">$</tspan><tspan fill="${t.text}"> ${esc(cmd)}</tspan></text>`;
+
+const sampleChip = (x, y, t) => sample
+  ? `<g><rect x="${x}" y="${y - 19}" width="${textWidth('Sample data', 14) + 20}" height="26" rx="13" fill="none" stroke="${t.hash}"/>`
+    + `<text x="${x + 10}" y="${y - 1}" font-size="14" fill="${t.hash}">Sample data</text></g>`
+  : '';
+
+// ---------- fonts ----------
+
+const fontFiles = {
+  400: require.resolve('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2'),
+  700: require.resolve('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2'),
+};
+const fontBuffers = Object.fromEntries(await Promise.all(Object.entries(fontFiles).map(async ([w, f]) => [w, await readFile(f)])));
+
+function decode(s) {
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+}
+
+async function fontFaces(body) {
+  const chars = new Set(' ');
+  for (const m of body.matchAll(/<text\b[^>]*>([\s\S]*?)<\/text>/g)) {
+    for (const ch of decode(m[1].replace(/<[^>]+>/g, ''))) chars.add(ch);
+  }
+  const text = [...chars].join('');
+  const faces = [];
+  for (const [weight, buf] of Object.entries(fontBuffers)) {
+    const sub = await subsetFont(buf, text, { targetFormat: 'woff2' });
+    faces.push(`@font-face{font-family:JBM;font-weight:${weight};src:url(data:font/woff2;base64,${sub.toString('base64')}) format('woff2')}`);
+  }
+  return faces.join('');
+}
+
+// ---------- svg shell ----------
+
+const baseCss = (t) => `
+text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:not([fill]){fill:${t.text}}
+.b{font-weight:700}.m:not([fill]){fill:${t.muted}}
+.rise{animation:rise ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop ${LOOP}s cubic-bezier(.3,1.4,.5,1) infinite both}
+.grow{transform-box:fill-box;transform-origin:left center;animation:grow ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
+.growy{transform-box:fill-box;transform-origin:center top;animation:growy ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
+.blink{animation:blink 1.1s steps(1) infinite}
+@keyframes rise{0%{opacity:0;transform:translateY(14px)}7%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}6%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes grow{0%{transform:scaleX(0)}12%,100%{transform:none}}
+@keyframes growy{0%{transform:scaleY(0)}12%,100%{transform:none}}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
+
+const delay = (s) => `style="animation-delay:${s.toFixed(2)}s"`;
+
+async function svg({ w, h, title, t, css = '', body, frame = true }) {
+  const fonts = await fontFaces(body);
+  const bg = frame ? `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="14" fill="${t.surface}" stroke="${t.border}"/>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-labelledby="title">
+<title id="title">${esc(title)}</title>
+<style>${fonts}${baseCss(t)}${css}</style>
+${bg}
+${body}
+</svg>
+`;
+}
+
+// ---------- avatar ----------
+
+async function avatarPixels() {
+  const a = config.avatar;
+  const W = a.pixels;
+  const H = Math.round((W * a.crop.height) / a.crop.width);
+  const base = sharp(path.join(here, a.file)).extract(a.crop).resize(W, H, { kernel: 'lanczos3' });
+  const col = await base.clone().removeAlpha().raw().toBuffer();
+  const grey = await base.clone().greyscale().normalise().raw().toBuffer();
+
+  const hsv = (r, g, b) => {
+    r /= 255; g /= 255; b /= 255;
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+    return [h, mx ? d / mx : 0, mx];
+  };
+
+  // Keep the head: an oval around it plus the neck, minus strongly coloured
+  // background (red and blue poster areas, bright text above the hair).
+  const raw = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const nx = (x + 0.5) / W, ny = (y + 0.5) / H, i = (y * W + x) * 3;
+    const [h, s, v] = hsv(col[i], col[i + 1], col[i + 2]);
+    const outer = ((nx - 0.49) / 0.48) ** 2 + ((ny - 0.46) / 0.5) ** 2 <= 1 || (ny > 0.8 && Math.abs(nx - 0.5) < 0.25);
+    const core = ((nx - 0.5) / 0.33) ** 2 + ((ny - 0.56) / 0.36) ** 2 <= 1;
+    const bgColor = (s > 0.5 && (h < 12 || h > 330 || (h > 190 && h < 260))) || (v > 0.5 && s < 0.25 && ny < 0.3);
+    raw.push(outer && (core || !bgColor));
+  }
+  const mask = raw.map((on, k) => {
+    const x = k % W, y = (k / W) | 0;
+    let c = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      n++; c += raw[yy * W + xx];
+    }
+    return c * 2 > n;
+  });
+
+  const vals = [];
+  for (let k = 0; k < W * H; k++) if (mask[k]) vals.push(grey[k]);
+  vals.sort((a, b) => a - b);
+  const cuts = [0.16, 0.34, 0.55, 0.75, 0.92].map((p) => vals[Math.floor(p * vals.length)]);
+  const level = (v) => cuts.filter((c) => v > c).length;
+
+  const grid = [];
+  for (let y = 0; y < H; y++) {
+    const row = [];
+    for (let x = 0; x < W; x++) row.push(mask[y * W + x] ? level(grey[y * W + x]) : -1);
+    grid.push(row);
+  }
+  return { W, H, grid };
+}
+
+// One path per colour, with horizontal runs merged, keeps the SVG small.
+function pixelPaths(px, ramp) {
+  const d = ramp.map(() => '');
+  px.grid.forEach((row, y) => {
+    let x = 0;
+    while (x < px.W) {
+      const lv = row[x];
+      let run = 1;
+      while (x + run < px.W && row[x + run] === lv) run++;
+      if (lv >= 0) d[lv] += `M${x} ${y}h${run}v1h-${run}z`;
+      x += run;
+    }
+  });
+  return d.map((p, i) => (p ? `<path fill="${ramp[i]}" d="${p}"/>` : '')).join('');
+}
+
+// ---------- cards ----------
+
+async function header(t, mode, px) {
+  const w = 1280, h = 420, cell = 5;
+  const aw = px.W * cell, ah = px.H * cell;
+  const ax = 70, ay = Math.round((h - ah) / 2);
+  const name = config.shortName.toUpperCase().slice(0, 8);
+  const nameSize = 104;
+  const tx = 440;
+  const bracket = (x, y, sx, sy) => `<path d="M${x} ${y + 22 * sy}V${y}H${x + 22 * sx}" fill="none" stroke="${t.accent}" stroke-width="3"/>`;
+  const letters = [...name].map((ch, i) =>
+    `<text x="${tx + i * nameSize * MONO}" y="215" font-size="${nameSize}" class="b pop" fill="url(#ng)" ${delay(0.9 + i * 0.09)}>${esc(ch)}</text>`).join('');
+  const cursorX = tx + name.length * nameSize * MONO + 8;
+  let cx = tx;
+  const chips = (config.focus || []).map((f, i) => {
+    const cw = textWidth(f, 18) + 28;
+    const g = `<g class="rise" ${delay(2.2 + i * 0.15)}><rect x="${cx}" y="335" width="${cw}" height="36" rx="18" fill="none" stroke="${t.border}"/>`
+      + `<circle cx="${cx + 14}" cy="353" r="0" fill="${t.accent}"/><text x="${cx + 14}" y="359" font-size="18" fill="${t.text}">${esc(f)}</text></g>`;
+    cx += cw + 12;
+    return g;
+  }).join('');
+
+  const body = `
+<defs>
+  <linearGradient id="ng" x1="${tx}" y1="0" x2="${tx + name.length * nameSize * MONO}" y2="0" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="${t.accent}"/><stop offset="1" stop-color="${t.accent2}"/>
+  </linearGradient>
+  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="${t.border}"/></pattern>
+  <clipPath id="av"><rect x="${ax}" y="${ay}" width="${aw}" height="${ah}"/></clipPath>
+</defs>
+<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="14" fill="url(#dots)" opacity=".55"/>
+<g shape-rendering="crispEdges" transform="translate(${ax} ${ay}) scale(${cell})">${pixelPaths(px, t.avatar)}</g>
+<g clip-path="url(#av)"><g class="wipe">
+  <rect x="${ax}" y="${ay}" width="${aw}" height="${ah}" fill="${t.surface}"/>
+  <rect x="${ax}" y="${ay + ah - 3}" width="${aw}" height="3" fill="${t.accent}"/>
+</g></g>
+${bracket(ax - 14, ay - 14, 1, 1)}${bracket(ax + aw + 14, ay - 14, -1, 1)}
+${bracket(ax - 14, ay + ah + 14, 1, -1)}${bracket(ax + aw + 14, ay + ah + 14, -1, -1)}
+<g class="rise" ${delay(0.4)}>${prompt(tx, 95, 'whoami', t, 22)}</g>
+<text x="${w - 48}" y="95" font-size="18" text-anchor="end" class="m rise" ${delay(0.5)}>github.com/${esc(config.username)}</text>
+${letters}
+<rect x="${cursorX}" y="135" width="16" height="86" fill="${t.accent}" class="blink"/>
+<text x="${tx}" y="268" font-size="34" class="rise" ${delay(1.7)}>${esc(config.role)}</text>
+<g class="rise" ${delay(1.9)}>
+  <path transform="translate(${tx} 288)" d="M8 0a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" fill="${t.accent}"/>
+  <text x="${tx + 28}" y="306" font-size="22" class="m">${esc(config.location)}</text>
+</g>
+${chips}`;
+
+  const css = `.wipe{animation:wipe ${LOOP}s steps(${px.H}) infinite both;transform:translateY(${ah}px)}
+@keyframes wipe{0%{transform:none}14%,100%{transform:translateY(${ah}px)}}`;
+  return svg({ w, h, t, css, body, title: `${config.shortName}: ${config.role}, ${config.location}` });
+}
+
+async function about(t) {
+  const w = 1280, rows = config.about, top = 150, gap = 50;
+  const h = top + rows.length * gap + 10;
+  const gx = 64;
+  const lines = rows.map((r, i) => {
+    const y = top + i * gap;
+    const ref = r.tag === 'HEAD' ? `(HEAD -&gt; main)` : `(tag: ${esc(r.tag)})`;
+    const refColor = r.tag === 'HEAD' ? t.good : t.accent;
+    const dot = i === 0
+      ? `<circle cx="${gx}" cy="${y - 7}" r="8" fill="${t.accent}" class="pop" ${delay(0.8 + i * 0.7)}/>`
+      : `<circle cx="${gx}" cy="${y - 7}" r="7" fill="${t.surface}" stroke="${t.accent}" stroke-width="3" class="pop" ${delay(0.8 + i * 0.7)}/>`;
+    return `${dot}
+<text x="${gx + 30}" y="${y}" font-size="21"><tspan fill="${t.hash}">${esc(r.hash)}</tspan> <tspan fill="${refColor}" class="b">${ref}</tspan> <tspan fill="${t.text}">${esc(r.message)}</tspan></text>
+<text x="${w - 48}" y="${y}" font-size="18" text-anchor="end" class="m">${esc(r.when)}</text>
+<rect x="${gx + 22}" y="${y - 28}" width="${w - gx - 50}" height="40" fill="${t.surface}" class="type" ${delay(0.8 + i * 0.7)}/>`;
+  }).join('\n');
+
+  const body = `
+<path d="M1 46V15A14 14 0 0 1 15 1H${w - 15}A14 14 0 0 1 ${w - 1} 15V46Z" fill="${t.bg}"/>
+<line x1="1" y1="46" x2="${w - 1}" y2="46" stroke="${t.border}"/>
+<circle cx="30" cy="24" r="7" fill="#ff5f57"/><circle cx="54" cy="24" r="7" fill="#febc2e"/><circle cx="78" cy="24" r="7" fill="#28c840"/>
+<text x="${w / 2}" y="30" font-size="16" text-anchor="middle" class="m">${esc(config.username)}@github: ~/about</text>
+<g class="rise" ${delay(0.3)}>${prompt(40, 96, 'git log --graph --oneline', t)}</g>
+<line x1="${gx}" y1="${top - 7}" x2="${gx}" y2="${top + (rows.length - 1) * gap - 7}" stroke="${t.border}" stroke-width="3" class="growy" ${delay(0.6)}/>
+${lines}`;
+  const css = `.type{animation:type ${LOOP}s steps(40) infinite both;transform:translateX(${w}px)}
+@keyframes type{0%{transform:none}9%,100%{transform:translateX(${w}px)}}`;
+  return svg({ w, h, t, css, body, title: `About: ${rows.map((r) => r.message).join('; ')}` });
+}
+
+async function stack(t, mode) {
+  const w = 1280, items = config.stack.slice(0, 16);
+  const cols = items.length > 9 ? 8 : items.length;
+  const rowsN = Math.ceil(items.length / cols);
+  const gap = 16, tw = (w - 80 - (cols - 1) * gap) / cols, th = 126;
+  const h = 90 + rowsN * (th + gap) + 14;
+  const tiles = items.map((it, i) => {
+    const c = i % cols, r = Math.floor(i / cols);
+    const x = 40 + c * (tw + gap), y = 90 + r * (th + gap);
+    return `<g class="pop" ${delay(0.4 + i * 0.1)}>
+  <rect x="${x}" y="${y}" width="${tw}" height="${th}" rx="12" fill="${t.bg}" stroke="${t.border}"/>
+  ${icon(it.icon, it.fallback, x + tw / 2 - 22, y + 22, 44, t, mode, it)}
+  <text x="${x + tw / 2}" y="${y + 102}" font-size="17" text-anchor="middle">${esc(fit(it.name, 17, tw - 12))}</text>
+</g>`;
+  }).join('\n');
+  const body = `
+<g class="rise" ${delay(0.1)}>${prompt(40, 56, 'ls ~/stack', t)}</g>
+<text x="${w - 48}" y="56" font-size="18" text-anchor="end" class="m">${items.length} tools</text>
+${tiles}`;
+  return svg({ w, h, t, body, title: `Tech stack: ${items.map((i) => i.name).join(', ')}` });
+}
+
+async function stats(t) {
+  const w = 630, h = 300, s = data.totals;
+  const metrics = [
+    ['Contributions', s.contributions], ['Commits', s.commits], ['Pull requests', s.prs],
+    ['Stars earned', s.stars], ['Public repos', s.repos], ['Followers', s.followers],
+  ];
+  const cw = (w - 64) / 3;
+  const cells = metrics.map(([label, v], i) => {
+    const x = 32 + (i % 3) * cw, y = 130 + Math.floor(i / 3) * 100;
+    return `<g class="rise" ${delay(0.4 + i * 0.12)}>
+  <text x="${x}" y="${y}" font-size="40" class="b">${fmt(v)}</text>
+  <rect x="${x}" y="${y + 12}" width="28" height="4" rx="2" fill="${i < 3 ? t.accent : t.accent2}" class="grow" ${delay(0.6 + i * 0.12)}/>
+  <text x="${x}" y="${y + 42}" font-size="16" class="m">${esc(label)}</text>
+</g>`;
+  }).join('\n');
+  const body = `
+<g class="rise" ${delay(0.1)}>${prompt(32, 52, 'gh stats', t)}</g>
+<text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">past year</text>
+${sampleChip(180, 52, t)}
+${cells}`;
+  return svg({ w, h, t, body, title: `GitHub stats for the past year: ${metrics.map(([l, v]) => `${v} ${l.toLowerCase()}`).join(', ')}${sample ? ' (sample data)' : ''}` });
+}
+
+const LANG_COLORS = {
+  JavaScript: '#f1e05a', TypeScript: '#3178c6', 'C#': '#178600', PHP: '#4F5D95', HTML: '#e34c26', CSS: '#663399',
+  Python: '#3572A5', Java: '#b07219', Shell: '#89e051', Dockerfile: '#384d54', SCSS: '#c6538c', Go: '#00ADD8',
+};
+
+function languageShares() {
+  const skip = new Set([config.username.toLowerCase(), ...(config.excludeRepos || []).map((r) => r.toLowerCase())]);
+  const totals = new Map();
+  for (const repo of data.repos.filter((r) => !skip.has(r.name.toLowerCase()))) {
+    const sum = repo.languages.reduce((s, l) => s + l.size, 0);
+    if (!sum) continue;
+    for (const l of repo.languages) {
+      const add = config.languageWeighting === 'bytes' ? l.size : l.size / sum;
+      const prev = totals.get(l.name) || { name: l.name, color: l.color, value: 0 };
+      prev.value += add;
+      prev.color = prev.color || l.color;
+      totals.set(l.name, prev);
+    }
+  }
+  const all = [...totals.values()];
+  const total = all.reduce((s, l) => s + l.value, 0) || 1;
+  const list = all.map((l) => ({ ...l, pct: (l.value / total) * 100, color: l.color || LANG_COLORS[l.name] || '#8b949e' }))
+    .filter((l) => l.pct >= 1).sort((a, b) => b.pct - a.pct).slice(0, 6);
+  const shown = list.reduce((s, l) => s + l.pct, 0) || 1;
+  return list.map((l) => ({ ...l, bar: (l.pct / shown) * 100 }));
+}
+
+async function languages(t) {
+  const w = 630, h = 300, langs = languageShares();
+  const bx = 32, bw = w - 64;
+  let acc = 0;
+  const segs = langs.map((l, i) => {
+    const x = bx + (acc / 100) * bw, sw = (l.bar / 100) * bw;
+    acc += l.bar;
+    return `<rect x="${x.toFixed(1)}" y="92" width="${Math.max(sw - 3, 2).toFixed(1)}" height="14" fill="${l.color}" class="grow" ${delay(0.4 + i * 0.15)}/>`;
+  }).join('');
+  const cols = langs.length <= 3 ? 1 : 2;
+  const colW = bw / cols;
+  const rows = langs.map((l, i) => {
+    const x = bx + (i % cols) * colW, y = (cols === 1 ? 160 : 156) + Math.floor(i / cols) * (cols === 1 ? 46 : 44);
+    return `<g class="rise" ${delay(0.6 + i * 0.12)}>
+  <circle cx="${x + 7}" cy="${y - 6}" r="7" fill="${l.color}"/>
+  <text x="${x + 24}" y="${y}" font-size="18">${esc(fit(l.name, 18, colW - 110))}</text>
+  <text x="${x + colW - 20}" y="${y}" font-size="18" text-anchor="end" class="m">${l.pct.toFixed(1)}%</text>
+</g>`;
+  }).join('\n');
+  const body = `
+<defs><clipPath id="bar"><rect x="${bx}" y="92" width="${bw}" height="14" rx="7"/></clipPath></defs>
+<g class="rise" ${delay(0.1)}>${prompt(32, 52, 'cat languages', t)}</g>
+<text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">${config.languageWeighting === 'bytes' ? 'by code size' : 'share per repo'}</text>
+${sampleChip(232, 52, t)}
+<rect x="${bx}" y="92" width="${bw}" height="14" rx="7" fill="${t.bg}"/>
+<g clip-path="url(#bar)">${segs}</g>
+${rows}`;
+  return svg({ w, h, t, body, title: `Most used languages: ${langs.map((l) => `${l.name} ${l.pct.toFixed(0)}%`).join(', ')}${sample ? ' (sample data)' : ''}` });
+}
+
+function streaks(cal) {
+  let longest = 0, run = 0, longestEnd = null;
+  for (const d of cal) {
+    run = d.count > 0 ? run + 1 : 0;
+    if (run > longest) { longest = run; longestEnd = d.date; }
+  }
+  let i = cal.length - 1;
+  if (i >= 0 && cal[i].count === 0) i--; // today may not have activity yet
+  let current = 0;
+  while (i >= 0 && cal[i].count > 0) { current++; i--; }
+  return { longest, longestEnd, current };
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pretty = (iso) => { const d = new Date(iso + 'T00:00:00Z'); return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };
+
+async function streak(t) {
+  const w = 1280, h = 300, cal = data.calendar;
+  const size = 13, step = 16, gx = 84, gy = 104;
+  const nonzero = cal.map((d) => d.count).filter(Boolean).sort((a, b) => a - b);
+  const q = [0.25, 0.5, 0.75].map((p) => nonzero[Math.floor(p * (nonzero.length - 1))] || 1);
+  const level = (c) => (c === 0 ? 0 : 1 + q.filter((x) => c > x).length);
+
+  const weeks = [];
+  let col = -1;
+  cal.forEach((d, k) => {
+    const wd = new Date(d.date + 'T00:00:00Z').getUTCDay();
+    if (k === 0 || wd === 0) { col++; weeks.push([]); }
+    weeks[col].push({ ...d, wd });
+  });
+  const months = [];
+  weeks.forEach((wk, i) => {
+    const first = wk.find((d) => d.date.endsWith('-01') || d.date.slice(8) <= '07');
+    const m = Number(wk[0].date.slice(5, 7)) - 1;
+    if (i === 0 || (first && wk[0].date.slice(8) <= '07' && months.at(-1)?.m !== m)) months.push({ i, m });
+  });
+  const grid = weeks.map((wk, i) => `<g class="pop" ${delay(0.3 + i * 0.03)}>${wk.map((d) =>
+    `<rect x="${gx + i * step}" y="${gy + d.wd * step}" width="${size}" height="${size}" rx="3" fill="${t.grid[level(d.count)]}"/>`).join('')}</g>`).join('');
+  const monthLabels = months.filter((m, k) => k === 0 || m.i - months[k - 1].i >= 3)
+    .map((m) => `<text x="${gx + m.i * step}" y="${gy - 12}" font-size="14" class="m">${MONTHS[m.m]}</text>`).join('');
+  const dayLabels = [[1, 'Mon'], [3, 'Wed'], [5, 'Fri']].map(([d, l]) => `<text x="${gx - 12}" y="${gy + d * step + 11}" font-size="13" text-anchor="end" class="m">${l}</text>`).join('');
+  const legend = t.grid.map((c, i) => `<rect x="${gx + weeks.length * step - 5 * step + i * step}" y="${gy + 7 * step + 12}" width="${size}" height="${size}" rx="3" fill="${c}"/>`).join('');
+
+  const s = streaks(cal);
+  const total = cal.reduce((a, d) => a + d.count, 0);
+  const px = gx + weeks.length * step + 44;
+  const stat = (y, value, unit, label, i, color) => `<g class="rise" ${delay(1 + i * 0.2)}>
+  <text x="${px}" y="${y}" font-size="36" class="b" fill="${color}">${fmt(value)}<tspan font-size="18" class="m" font-weight="400"> ${unit}</tspan></text>
+  <text x="${px}" y="${y + 24}" font-size="15" class="m">${label}</text></g>`;
+
+  const body = `
+<g class="rise" ${delay(0.1)}>${prompt(40, 52, 'git log --since="1 year ago"', t)}</g>
+${sampleChip(470, 52, t)}
+<text x="${w - 48}" y="52" font-size="16" text-anchor="end" class="m">${pretty(cal[0].date)} - ${pretty(cal.at(-1).date)}</text>
+${monthLabels}${dayLabels}
+${grid}
+<text x="${gx + weeks.length * step - 5 * step - 10}" y="${gy + 7 * step + 23}" font-size="13" text-anchor="end" class="m">Less</text>${legend}
+<text x="${gx + weeks.length * step + 2}" y="${gy + 7 * step + 23}" font-size="13" class="m">More</text>
+${stat(112, total, 'total', 'contributions this year', 0, t.text)}
+${stat(182, s.current, s.current === 1 ? 'day' : 'days', 'current streak', 1, t.accent)}
+${stat(252, s.longest, s.longest === 1 ? 'day' : 'days', 'longest streak', 2, t.accent2)}`;
+  return svg({ w, h, t, body, title: `Contribution graph: ${total} contributions in the past year, current streak ${s.current} days, longest streak ${s.longest} days${sample ? ' (sample data)' : ''}` });
+}
+
+async function project(t, p) {
+  const w = 630, h = 210;
+  const repo = data.repos.find((r) => r.name.toLowerCase() === p.name.toLowerCase());
+  const stars = repo ? repo.stars : 0;
+  const lines = wrap(p.description, 18, w - 72, 2);
+  const langColor = LANG_COLORS[p.language] || t.accent;
+  let x = 40 + textWidth(p.language, 16) + 24 + 18;
+  const tags = (p.tags || []).slice(0, 3).map((tag) => {
+    const tw = textWidth(tag, 14) + 20;
+    const g = `<rect x="${x}" y="160" width="${tw}" height="26" rx="13" fill="none" stroke="${t.border}"/><text x="${x + 10}" y="178" font-size="14" class="m">${esc(tag)}</text>`;
+    x += tw + 8;
+    return g;
+  }).join('');
+  const body = `
+<rect x="0" y="22" width="4" height="${h - 44}" rx="2" fill="${t.accent}" class="growy" ${delay(0.2)}/>
+<g class="rise" ${delay(0.3)}>
+  <path transform="translate(36 38)" d="M2 0h14a2 2 0 0 1 2 2v20l-4-3-4 3V16H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="none" stroke="${t.muted}" stroke-width="2" stroke-linejoin="round"/>
+  <text x="66" y="58" font-size="26" class="b">${esc(fit(p.title || p.name, 26, w - 180))}</text>
+</g>
+<g class="rise" ${delay(0.3)}>${arrow(w - 46, 40, t.muted)}</g>
+${stars > 0 ? `<g class="rise" ${delay(0.4)}>${star(w - 96, 50, 9, t.hash)}<text x="${w - 82}" y="57" font-size="17" class="m">${stars}</text></g>` : ''}
+${lines.map((l, i) => `<text x="36" y="${104 + i * 26}" font-size="18" class="m rise" ${delay(0.5 + i * 0.1)}>${esc(l)}</text>`).join('')}
+<g class="rise" ${delay(0.8)}>
+  <circle cx="44" cy="173" r="8" fill="${langColor}"/>
+  <text x="60" y="179" font-size="16">${esc(p.language)}</text>
+  ${tags}
+</g>`;
+  return svg({ w, h, t, body, title: `Project ${p.title || p.name}: ${p.description}` });
+}
+
+async function link(t, mode, l) {
+  const w = 300, h = 96;
+  const body = `
+<g class="pop" ${delay(0.2)}>${icon(l.icon, l.fallback, 24, 30, 36, t, mode, l)}</g>
+<text x="76" y="44" font-size="22" class="b rise" ${delay(0.35)}>${esc(fit(l.label, 22, w - 110))}</text>
+<text x="76" y="72" font-size="16" class="m rise" ${delay(0.45)}>${esc(fit(l.handle || '', 16, w - 96))}</text>
+${arrow(w - 34, 20, t.muted)}`;
+  return svg({ w, h, t, body, title: `${l.label}: ${l.handle || l.url}` });
+}
+
+async function footer(t) {
+  const w = 1280, h = 86;
+  const day = (data.fetchedAt || new Date().toISOString()).slice(0, 10);
+  const msg = sample ? 'sample data until the first refresh' : `last updated ${day}`;
+  const body = `
+${prompt(40, 52, `echo "thanks for stopping by"`, t)}
+<rect x="${40 + textWidth('$ echo "thanks for stopping by"', 20) + 8}" y="35" width="11" height="22" fill="${t.accent}" class="blink"/>
+<text x="${w - 48}" y="52" font-size="16" text-anchor="end" class="m">${esc(msg)} · refreshed daily by GitHub Actions</text>`;
+  return svg({ w, h, t, body, title: `Footer: ${msg}` });
+}
+
+// ---------- write everything ----------
+
+await mkdir(cardsDir, { recursive: true });
+for (const f of await readdir(cardsDir)) if (f.endsWith('.svg')) await unlink(path.join(cardsDir, f));
+
+const px = await avatarPixels();
+const files = [];
+for (const mode of ['dark', 'light']) {
+  const t = config.theme[mode];
+  const out = async (name, content) => {
+    const file = `${name}-${mode}.svg`;
+    await writeFile(path.join(cardsDir, file), content);
+    files.push(file);
+  };
+  await out('header', await header(t, mode, px));
+  await out('about', await about(t));
+  await out('stack', await stack(t, mode));
+  await out('stats', await stats(t));
+  await out('languages', await languages(t));
+  await out('streak', await streak(t));
+  for (const [i, p] of config.projects.slice(0, 4).entries()) await out(`project-${i + 1}`, await project(t, p));
+  for (const [i, l] of config.links.slice(0, 4).entries()) await out(`link-${i + 1}`, await link(t, mode, l));
+  await out('footer', await footer(t));
+}
+
+// ---------- README ----------
+
+const pic = (name, alt, width) => `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/${name}-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/${name}-light.svg">
+  <img src="profile/cards/${name}-dark.svg" alt="${esc(alt)}" width="${width}">
+</picture>`;
+
+const s = streaks(data.calendar);
+const langs = languageShares();
+const readme = `<!-- Generated by profile/render.mjs. Edit profile/config.json instead of this file. -->
+<div align="center">
+
+${pic('header', `${config.shortName}, ${config.role} in ${config.location}`, '100%')}
+
+${pic('about', `About me: ${config.about.map((a) => a.message).join('; ')}`, '100%')}
+
+${pic('stack', `Tech stack: ${config.stack.map((i) => i.name).join(', ')}`, '100%')}
+
+${pic('stats', `GitHub stats: ${data.totals.contributions} contributions and ${data.totals.commits} commits in the past year`, '49%')}
+${pic('languages', `Top languages: ${langs.map((l) => l.name).join(', ')}`, '49%')}
+
+${pic('streak', `Contribution graph: current streak ${s.current} days, longest ${s.longest} days`, '100%')}
+
+${config.projects.slice(0, 4).map((p, i) => `<a href="${esc(p.url)}">${pic(`project-${i + 1}`, `${p.title || p.name}: ${p.description}`, '49%')}</a>`).join('\n')}
+
+${config.links.slice(0, 4).map((l, i) => `<a href="${esc(l.url)}">${pic(`link-${i + 1}`, `${l.label}: ${l.handle || ''}`, '23%')}</a>`).join('\n')}
+
+${pic('footer', sample ? 'Sample data until the first refresh' : `Last updated ${(data.fetchedAt || '').slice(0, 10)}`, '100%')}
+
+</div>
+`;
+await writeFile(path.join(root, 'README.md'), readme);
+
+// ---------- local preview (not committed) ----------
+
+const previewBody = (mode) => readme
+  .replace(/<!--.*?-->\n/, '')
+  .replace(/<picture>\s*<source[^>]*>\s*<source[^>]*>\s*<img src="profile\/cards\/([\w-]+)-dark\.svg"([^>]*)>\s*<\/picture>/g, (_, n, rest) => `<img src="cards/${n}-${mode}.svg"${rest}>`);
+const preview = `<!doctype html><html><head><meta charset="utf-8"><title>Profile preview</title>
+<style>body{margin:0;font:14px system-ui}section{padding:24px 0}h2{margin:0 0 12px;text-align:center;font-weight:500}
+.dark{background:#0d1117;color:#e6edf3}.light{background:#fff;color:#1f2328}
+.readme{width:830px;margin:0 auto}.readme img{vertical-align:middle;margin:5px 0}a{text-decoration:none}</style></head><body>
+<section class="dark"><h2>Dark mode (GitHub width 830px)</h2><div class="readme">${previewBody('dark')}</div></section>
+<section class="light"><h2>Light mode</h2><div class="readme">${previewBody('light')}</div></section>
+</body></html>`;
+await writeFile(path.join(here, 'preview.html'), preview);
+
+console.log(`Rendered ${files.length} cards${sample ? ' with sample data' : ''}, README.md and profile/preview.html`);

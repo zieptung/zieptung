@@ -1,0 +1,222 @@
+{
+  "username": "zieptung",
+  "shortName": "DIEPTUNG",
+  "fullName": "Diep Vu Thanh Tung",
+  "role": "Backend Developer",
+  "location": "Hanoi, Vietnam",
+  "focus": [
+    "AI automation",
+    "REST APIs",
+    "Information Systems"
+  ],
+  "avatar": {
+    "file": "avatar.jpg",
+    "crop": {
+      "left": 60,
+      "top": 15,
+      "width": 470,
+      "height": 600
+    },
+    "pixels": 56
+  },
+  "theme": {
+    "dark": {
+      "bg": "#0d1117",
+      "surface": "#161b22",
+      "border": "#30363d",
+      "text": "#e6edf3",
+      "muted": "#8b949e",
+      "accent": "#58a6ff",
+      "accent2": "#bc8cff",
+      "good": "#3fb950",
+      "grid": [
+        "#21262d",
+        "#0c2d6b",
+        "#1158c7",
+        "#388bfd",
+        "#79c0ff"
+      ],
+      "avatar": [
+        "#0b1f3f",
+        "#123b74",
+        "#1f6feb",
+        "#58a6ff",
+        "#a5d6ff",
+        "#e6f3ff"
+      ],
+      "hash": "#d29922"
+    },
+    "light": {
+      "bg": "#ffffff",
+      "surface": "#f6f8fa",
+      "border": "#d0d7de",
+      "text": "#1f2328",
+      "muted": "#59636e",
+      "accent": "#0969da",
+      "accent2": "#8250df",
+      "good": "#1a7f37",
+      "grid": [
+        "#e6e9ed",
+        "#b6e3ff",
+        "#54aeff",
+        "#0969da",
+        "#0a3069"
+      ],
+      "avatar": [
+        "#0a1f44",
+        "#0b3d91",
+        "#0969da",
+        "#3a8ef6",
+        "#80bfff",
+        "#c8e3ff"
+      ],
+      "hash": "#9a6700"
+    }
+  },
+  "about": [
+    {
+      "hash": "a1f9c3e",
+      "tag": "HEAD",
+      "message": "feat: building AI automation workflows",
+      "when": "now"
+    },
+    {
+      "hash": "7d2e81b",
+      "tag": "learning",
+      "message": "study: Information Systems",
+      "when": "ongoing"
+    },
+    {
+      "hash": "4b6a0d2",
+      "tag": "shipped",
+      "message": "ship: 3+ AI agents",
+      "when": "recent"
+    },
+    {
+      "hash": "0c11e57",
+      "tag": "init",
+      "message": "init: started coding in year one of uni",
+      "when": "day 1"
+    }
+  ],
+  "stack": [
+    {
+      "name": "HTML5",
+      "icon": "html5"
+    },
+    {
+      "name": "CSS",
+      "icon": "css"
+    },
+    {
+      "name": "JavaScript",
+      "icon": "javascript"
+    },
+    {
+      "name": "Node.js",
+      "icon": "nodedotjs"
+    },
+    {
+      "name": "C#",
+      "icon": "csharp",
+      "fallback": "C#",
+      "color": "#9B4F96"
+    },
+    {
+      "name": ".NET",
+      "icon": "dotnet"
+    },
+    {
+      "name": "MySQL",
+      "icon": "mysql"
+    },
+    {
+      "name": "Docker",
+      "icon": "docker"
+    },
+    {
+      "name": "Git",
+      "icon": "git"
+    }
+  ],
+  "projects": [
+    {
+      "name": "StudentCourseRegistrationSystem",
+      "title": "Course Registration",
+      "url": "https://github.com/zieptung/StudentCourseRegistrationSystem",
+      "description": "Desktop app for course sign-up with student, teacher and admin roles.",
+      "language": "C#",
+      "tags": [
+        "WinForms",
+        "SQL",
+        "CRUD"
+      ]
+    },
+    {
+      "name": "student-api",
+      "title": "Student API",
+      "url": "https://github.com/zieptung/student-api",
+      "description": "RESTful API to manage students, built in MVC style.",
+      "language": "JavaScript",
+      "tags": [
+        "Express",
+        "MySQL",
+        "REST"
+      ]
+    },
+    {
+      "name": "Portfolio",
+      "title": "Portfolio",
+      "url": "https://github.com/zieptung/Portfolio",
+      "description": "My personal portfolio site with projects and CV.",
+      "language": "JavaScript",
+      "tags": [
+        "Web",
+        "UI"
+      ]
+    },
+    {
+      "name": "btaplon",
+      "title": "Student Portal",
+      "url": "https://github.com/zieptung/btaplon",
+      "description": "Web portal for admins, teachers and students with Excel import.",
+      "language": "PHP",
+      "tags": [
+        "PHP",
+        "MySQL",
+        "Web"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "GitHub",
+      "handle": "@zieptung",
+      "icon": "github",
+      "url": "https://github.com/zieptung"
+    },
+    {
+      "label": "Gmail",
+      "handle": "Email me",
+      "icon": "gmail",
+      "url": "mailto:dieptung20102005@gmail.com"
+    },
+    {
+      "label": "LinkedIn",
+      "handle": "Diep Tung",
+      "icon": "linkedin",
+      "fallback": "in",
+      "url": "https://www.linkedin.com/in/di%E1%BB%87p-t%C3%B9ng-803266297/",
+      "shape": "square",
+      "color": "#0A66C2"
+    },
+    {
+      "label": "Facebook",
+      "handle": "Tungduhoc05",
+      "icon": "facebook",
+      "url": "https://www.facebook.com/Tungduhoc05"
+    }
+  ],
+  "excludeRepos": [],
+  "languageWeighting": "repo"
+}
