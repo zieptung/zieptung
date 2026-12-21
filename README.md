@@ -20,20 +20,20 @@
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg?v=1021a5e2fc">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg?v=b00df744bb">
-  <img src="profile/cards/stats-dark.svg?v=1021a5e2fc" alt="GitHub stats: 65 contributions and 63 commits in the past year" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg?v=5dd01e4b89">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg?v=4087ca23cd">
+  <img src="profile/cards/stats-dark.svg?v=5dd01e4b89" alt="GitHub stats: 68 contributions and 66 commits in the past year" width="49%">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg?v=9ec793a2ed">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.svg?v=e85ddd87d1">
-  <img src="profile/cards/languages-dark.svg?v=9ec793a2ed" alt="Top languages: JavaScript, C#, PHP" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg?v=a25d1097d8">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.svg?v=2c894a5fae">
+  <img src="profile/cards/languages-dark.svg?v=a25d1097d8" alt="Top languages: JavaScript, C#, PHP" width="49%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg?v=55a4d0597a">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg?v=1b42c33aaa">
-  <img src="profile/cards/streak-dark.svg?v=55a4d0597a" alt="Contribution graph: current streak 0 days, longest 3 days" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg?v=061dbf3e92">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg?v=f066a0ed95">
+  <img src="profile/cards/streak-dark.svg?v=061dbf3e92" alt="Contribution graph: current streak 1 days, longest 3 days" width="100%">
 </picture>
 
 <a href="https://github.com/zieptung/StudentCourseRegistrationSystem"><picture>
