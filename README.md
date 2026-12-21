@@ -25,9 +25,9 @@
   <img src="profile/cards/stats-dark.79058a89fb.svg" alt="GitHub stats: 69 contributions and 67 commits in the past year" width="49%">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.a25d1097d8.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.2c894a5fae.svg">
-  <img src="profile/cards/languages-dark.a25d1097d8.svg" alt="Top languages: JavaScript, C#, PHP" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.9ec793a2ed.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.e85ddd87d1.svg">
+  <img src="profile/cards/languages-dark.9ec793a2ed.svg" alt="Top languages: JavaScript, C#, PHP" width="49%">
 </picture>
 
 <picture>
@@ -60,17 +60,22 @@
 <a href="mailto:dieptung20102005@gmail.com"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-1-dark.bab0a034a6.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-1-light.985d780f5b.svg">
-  <img src="profile/cards/link-1-dark.bab0a034a6.svg" alt="Gmail: Email me" width="32%">
+  <img src="profile/cards/link-1-dark.bab0a034a6.svg" alt="Gmail: Email me" width="23%">
 </picture></a>
 <a href="https://www.linkedin.com/in/di%E1%BB%87p-t%C3%B9ng-803266297/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-2-dark.5b536fcccb.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-2-light.a9db35b351.svg">
-  <img src="profile/cards/link-2-dark.5b536fcccb.svg" alt="LinkedIn: Diep Tung" width="32%">
+  <img src="profile/cards/link-2-dark.5b536fcccb.svg" alt="LinkedIn: Diep Tung" width="23%">
 </picture></a>
 <a href="https://www.facebook.com/Tungduhoc05"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-3-dark.44988e131a.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-3-light.6e8f4ca945.svg">
-  <img src="profile/cards/link-3-dark.44988e131a.svg" alt="Facebook: Tungduhoc05" width="32%">
+  <img src="profile/cards/link-3-dark.44988e131a.svg" alt="Facebook: Tungduhoc05" width="23%">
+</picture></a>
+<a href="https://www.instagram.com/dtea_np/"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-4-dark.9fb7e6595a.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-4-light.f161386577.svg">
+  <img src="profile/cards/link-4-dark.9fb7e6595a.svg" alt="Instagram: @dtea_np" width="23%">
 </picture></a>
 
 <picture>

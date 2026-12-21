@@ -199,6 +199,12 @@
       "handle": "Tungduhoc05",
       "icon": "facebook",
       "url": "https://www.facebook.com/Tungduhoc05"
+    },
+    {
+      "label": "Instagram",
+      "handle": "@dtea_np",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/dtea_np/"
     }
   ],
   "excludeRepos": [],
