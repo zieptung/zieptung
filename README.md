@@ -2,81 +2,81 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/header-dark.svg?v=d336fb4668">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/header-light.svg?v=70deeb8647">
-  <img src="profile/cards/header-dark.svg?v=d336fb4668" alt="DIEPTUNG, Backend Developer in Hanoi, Vietnam" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/header-dark.d336fb4668.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/header-light.70deeb8647.svg">
+  <img src="profile/cards/header-dark.d336fb4668.svg" alt="DIEPTUNG, Backend Developer in Hanoi, Vietnam" width="100%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/about-dark.svg?v=651b3e52dd">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/about-light.svg?v=4bf2638b37">
-  <img src="profile/cards/about-dark.svg?v=651b3e52dd" alt="About me: feat: building AI automation workflows; study: Information Systems; ship: 3+ AI agents; init: started coding in year one of uni" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/about-dark.651b3e52dd.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/about-light.4bf2638b37.svg">
+  <img src="profile/cards/about-dark.651b3e52dd.svg" alt="About me: feat: building AI automation workflows; study: Information Systems; ship: 3+ AI agents; init: started coding in year one of uni" width="100%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stack-dark.svg?v=ab2002b1aa">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stack-light.svg?v=d4d71df651">
-  <img src="profile/cards/stack-dark.svg?v=ab2002b1aa" alt="Tech stack: HTML5, CSS, JavaScript, Node.js, C#, .NET, MySQL, Docker, Git" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stack-dark.ab2002b1aa.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stack-light.d4d71df651.svg">
+  <img src="profile/cards/stack-dark.ab2002b1aa.svg" alt="Tech stack: HTML5, CSS, JavaScript, Node.js, C#, .NET, MySQL, Docker, Git" width="100%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg?v=5dd01e4b89">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg?v=4087ca23cd">
-  <img src="profile/cards/stats-dark.svg?v=5dd01e4b89" alt="GitHub stats: 68 contributions and 66 commits in the past year" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.1021a5e2fc.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.b00df744bb.svg">
+  <img src="profile/cards/stats-dark.1021a5e2fc.svg" alt="GitHub stats: 65 contributions and 63 commits in the past year" width="49%">
 </picture>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg?v=a25d1097d8">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.svg?v=2c894a5fae">
-  <img src="profile/cards/languages-dark.svg?v=a25d1097d8" alt="Top languages: JavaScript, C#, PHP" width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.9ec793a2ed.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/languages-light.e85ddd87d1.svg">
+  <img src="profile/cards/languages-dark.9ec793a2ed.svg" alt="Top languages: JavaScript, C#, PHP" width="49%">
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg?v=061dbf3e92">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg?v=f066a0ed95">
-  <img src="profile/cards/streak-dark.svg?v=061dbf3e92" alt="Contribution graph: current streak 1 days, longest 3 days" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.55a4d0597a.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.1b42c33aaa.svg">
+  <img src="profile/cards/streak-dark.55a4d0597a.svg" alt="Contribution graph: current streak 0 days, longest 3 days" width="100%">
 </picture>
 
 <a href="https://github.com/zieptung/StudentCourseRegistrationSystem"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-1-dark.svg?v=9fa7d1cb95">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-1-light.svg?v=90a574d595">
-  <img src="profile/cards/project-1-dark.svg?v=9fa7d1cb95" alt="Course Registration: Desktop app for course sign-up with student, teacher and admin roles." width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-1-dark.9fa7d1cb95.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-1-light.90a574d595.svg">
+  <img src="profile/cards/project-1-dark.9fa7d1cb95.svg" alt="Course Registration: Desktop app for course sign-up with student, teacher and admin roles." width="49%">
 </picture></a>
 <a href="https://github.com/zieptung/student-api"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-2-dark.svg?v=e1ff98bd1a">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-2-light.svg?v=d19a9d62a9">
-  <img src="profile/cards/project-2-dark.svg?v=e1ff98bd1a" alt="Student API: RESTful API to manage students, built in MVC style." width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-2-dark.e1ff98bd1a.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-2-light.d19a9d62a9.svg">
+  <img src="profile/cards/project-2-dark.e1ff98bd1a.svg" alt="Student API: RESTful API to manage students, built in MVC style." width="49%">
 </picture></a>
 <a href="https://github.com/zieptung/Portfolio"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-3-dark.svg?v=ec249af18f">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-3-light.svg?v=1417ab4528">
-  <img src="profile/cards/project-3-dark.svg?v=ec249af18f" alt="Portfolio: My personal portfolio site with projects and CV." width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-3-dark.ec249af18f.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-3-light.1417ab4528.svg">
+  <img src="profile/cards/project-3-dark.ec249af18f.svg" alt="Portfolio: My personal portfolio site with projects and CV." width="49%">
 </picture></a>
 <a href="https://github.com/zieptung/btaplon"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-4-dark.svg?v=40f226b54f">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-4-light.svg?v=50bbc4e7bd">
-  <img src="profile/cards/project-4-dark.svg?v=40f226b54f" alt="Student Portal: Web portal for admins, teachers and students with Excel import." width="49%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/project-4-dark.40f226b54f.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/project-4-light.50bbc4e7bd.svg">
+  <img src="profile/cards/project-4-dark.40f226b54f.svg" alt="Student Portal: Web portal for admins, teachers and students with Excel import." width="49%">
 </picture></a>
 
 <a href="mailto:dieptung20102005@gmail.com"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-1-dark.svg?v=bab0a034a6">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-1-light.svg?v=985d780f5b">
-  <img src="profile/cards/link-1-dark.svg?v=bab0a034a6" alt="Gmail: Email me" width="32%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-1-dark.bab0a034a6.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-1-light.985d780f5b.svg">
+  <img src="profile/cards/link-1-dark.bab0a034a6.svg" alt="Gmail: Email me" width="32%">
 </picture></a>
 <a href="https://www.linkedin.com/in/di%E1%BB%87p-t%C3%B9ng-803266297/"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-2-dark.svg?v=5b536fcccb">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-2-light.svg?v=a9db35b351">
-  <img src="profile/cards/link-2-dark.svg?v=5b536fcccb" alt="LinkedIn: Diep Tung" width="32%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-2-dark.5b536fcccb.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-2-light.a9db35b351.svg">
+  <img src="profile/cards/link-2-dark.5b536fcccb.svg" alt="LinkedIn: Diep Tung" width="32%">
 </picture></a>
 <a href="https://www.facebook.com/Tungduhoc05"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-3-dark.svg?v=44988e131a">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-3-light.svg?v=6e8f4ca945">
-  <img src="profile/cards/link-3-dark.svg?v=44988e131a" alt="Facebook: Tungduhoc05" width="32%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-3-dark.44988e131a.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-3-light.6e8f4ca945.svg">
+  <img src="profile/cards/link-3-dark.44988e131a.svg" alt="Facebook: Tungduhoc05" width="32%">
 </picture></a>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/footer-dark.svg?v=a1820ca468">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/footer-light.svg?v=196ca49233">
-  <img src="profile/cards/footer-dark.svg?v=a1820ca468" alt="Last updated 2026-12-21" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/footer-dark.a1820ca468.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/footer-light.196ca49233.svg">
+  <img src="profile/cards/footer-dark.a1820ca468.svg" alt="Last updated 2026-12-21" width="100%">
 </picture>
 
 </div>
