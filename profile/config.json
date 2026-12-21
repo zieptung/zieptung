@@ -9,16 +9,6 @@
     "REST APIs",
     "Information Systems"
   ],
-  "avatar": {
-    "file": "avatar.jpg",
-    "crop": {
-      "left": 60,
-      "top": 15,
-      "width": 470,
-      "height": 600
-    },
-    "pixels": 56
-  },
   "theme": {
     "dark": {
       "bg": "#0d1117",
@@ -189,12 +179,6 @@
     }
   ],
   "links": [
-    {
-      "label": "GitHub",
-      "handle": "@zieptung",
-      "icon": "github",
-      "url": "https://github.com/zieptung"
-    },
     {
       "label": "Gmail",
       "handle": "Email me",

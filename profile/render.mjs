@@ -6,7 +6,6 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import sharp from 'sharp';
 import subsetFont from 'subset-font';
 import * as simpleIcons from 'simple-icons';
 
@@ -193,129 +192,129 @@ ${body}
 `;
 }
 
-// ---------- avatar ----------
+// ---------- pixel font (5x7) ----------
 
-async function avatarPixels() {
-  const a = config.avatar;
-  const W = a.pixels;
-  const H = Math.round((W * a.crop.height) / a.crop.width);
-  const base = sharp(path.join(here, a.file)).extract(a.crop).resize(W, H, { kernel: 'lanczos3' });
-  const col = await base.clone().removeAlpha().raw().toBuffer();
-  const grey = await base.clone().greyscale().normalise().raw().toBuffer();
+const FONT = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  G: ['01111', '10000', '10000', '10111', '10001', '10001', '01111'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  I: ['11111', '00100', '00100', '00100', '00100', '00100', '11111'],
+  J: ['00111', '00010', '00010', '00010', '00010', '10010', '01100'],
+  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+  Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+  V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+  W: ['10001', '10001', '10001', '10101', '10101', '10101', '01010'],
+  X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+  0: ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+  1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+  3: ['11110', '00001', '00001', '01110', '00001', '00001', '11110'],
+  4: ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+  5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  6: ['01110', '10000', '10000', '11110', '10001', '10001', '01110'],
+  7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+  9: ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
+  '-': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
+  '.': ['00000', '00000', '00000', '00000', '00000', '00000', '00100'],
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+};
 
-  const hsv = (r, g, b) => {
-    r /= 255; g /= 255; b /= 255;
-    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
-    let h = 0;
-    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    h *= 60; if (h < 0) h += 360;
-    return [h, mx ? d / mx : 0, mx];
-  };
-
-  // Keep the head: an oval around it plus the neck, minus strongly coloured
-  // background (red and blue poster areas, bright text above the hair).
-  const raw = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const nx = (x + 0.5) / W, ny = (y + 0.5) / H, i = (y * W + x) * 3;
-    const [h, s, v] = hsv(col[i], col[i + 1], col[i + 2]);
-    const outer = ((nx - 0.49) / 0.48) ** 2 + ((ny - 0.46) / 0.5) ** 2 <= 1 || (ny > 0.8 && Math.abs(nx - 0.5) < 0.25);
-    const core = ((nx - 0.5) / 0.33) ** 2 + ((ny - 0.56) / 0.36) ** 2 <= 1;
-    const bgColor = (s > 0.5 && (h < 12 || h > 330 || (h > 190 && h < 260))) || (v > 0.5 && s < 0.25 && ny < 0.3);
-    raw.push(outer && (core || !bgColor));
-  }
-  const mask = raw.map((on, k) => {
-    const x = k % W, y = (k / W) | 0;
-    let c = 0, n = 0;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      n++; c += raw[yy * W + xx];
-    }
-    return c * 2 > n;
-  });
-
-  const vals = [];
-  for (let k = 0; k < W * H; k++) if (mask[k]) vals.push(grey[k]);
-  vals.sort((a, b) => a - b);
-  const cuts = [0.16, 0.34, 0.55, 0.75, 0.92].map((p) => vals[Math.floor(p * vals.length)]);
-  const level = (v) => cuts.filter((c) => v > c).length;
-
-  const grid = [];
-  for (let y = 0; y < H; y++) {
-    const row = [];
-    for (let x = 0; x < W; x++) row.push(mask[y * W + x] ? level(grey[y * W + x]) : -1);
-    grid.push(row);
-  }
-  return { W, H, grid };
-}
-
-// One path per colour, with horizontal runs merged, keeps the SVG small.
-function pixelPaths(px, ramp) {
-  const d = ramp.map(() => '');
-  px.grid.forEach((row, y) => {
-    let x = 0;
-    while (x < px.W) {
-      const lv = row[x];
-      let run = 1;
-      while (x + run < px.W && row[x + run] === lv) run++;
-      if (lv >= 0) d[lv] += `M${x} ${y}h${run}v1h-${run}z`;
-      x += run;
-    }
-  });
-  return d.map((p, i) => (p ? `<path fill="${ramp[i]}" d="${p}"/>` : '')).join('');
+// Same pattern on every render, so the card only changes when the config does.
+function noise(x, y) {
+  let n = (x * 374761393 + y * 668265263) ^ 0x5bd1e995;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
 // ---------- cards ----------
 
-async function header(t, mode, px) {
-  const w = 1280, h = 420, cell = 5;
-  const aw = px.W * cell, ah = px.H * cell;
-  const ax = 70, ay = Math.round((h - ah) / 2);
-  const name = config.shortName.toUpperCase().slice(0, 8);
-  const nameSize = 104;
-  const tx = 440;
-  const bracket = (x, y, sx, sy) => `<path d="M${x} ${y + 22 * sy}V${y}H${x + 22 * sx}" fill="none" stroke="${t.accent}" stroke-width="3"/>`;
-  const letters = [...name].map((ch, i) =>
-    `<text x="${tx + i * nameSize * MONO}" y="215" font-size="${nameSize}" class="b pop" fill="url(#ng)" ${delay(0.9 + i * 0.09)}>${esc(ch)}</text>`).join('');
-  const cursorX = tx + name.length * nameSize * MONO + 8;
-  let cx = tx;
+async function header(t) {
+  const w = 1280, h = 440;
+  const name = config.shortName.toUpperCase().slice(0, 10);
+  const glyphs = [...name].map((c) => FONT[c] || FONT[' ']);
+  const nameCols = glyphs.length * 6 - 1;
+  const step = Math.min(24, Math.floor((w - 80) / (nameCols + 2)));
+  const cell = step - 4;
+  const cols = Math.floor((w - 64) / step);
+  const rows = 9;
+  const gx = Math.round((w - (cols * step - 4)) / 2);
+  const gy = 82;
+  const offX = Math.floor((cols - nameCols) / 2);
+
+  const lit = new Set();
+  glyphs.forEach((g, i) => g.forEach((row, y) => [...row].forEach((bit, x) => {
+    if (bit === '1') lit.add(`${offX + i * 6 + x},${y + 1}`);
+  })));
+
+  const background = [];
+  const columns = new Map();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const rect = (fill) => `<rect x="${gx + x * step}" y="${gy + y * step}" width="${cell}" height="${cell}" rx="4" fill="${fill}"/>`;
+    if (lit.has(`${x},${y}`)) {
+      if (!columns.has(x)) columns.set(x, []);
+      columns.get(x).push(rect('url(#ng)'));
+    } else {
+      const r = noise(x, y);
+      background.push(rect(t.grid[r > 0.92 ? 1 : 0]));
+    }
+  }
+  const litGroups = [...columns.entries()].map(([x, rects]) =>
+    `<g class="lit" ${delay(0.5 + (x - offX) * 0.035)}>${rects.join('')}</g>`).join('');
+
+  const nameLeft = gx + offX * step, nameRight = nameLeft + nameCols * step;
+  const roleY = gy + rows * step + 50;
+  const loc = config.location;
+  const locX = w - gx - textWidth(loc, 22);
+  let cx = gx;
   const chips = (config.focus || []).map((f, i) => {
     const cw = textWidth(f, 18) + 28;
-    const g = `<g class="rise" ${delay(2.2 + i * 0.15)}><rect x="${cx}" y="335" width="${cw}" height="36" rx="18" fill="none" stroke="${t.border}"/>`
-      + `<circle cx="${cx + 14}" cy="353" r="0" fill="${t.accent}"/><text x="${cx + 14}" y="359" font-size="18" fill="${t.text}">${esc(f)}</text></g>`;
+    const g = `<g class="rise" ${delay(2.4 + i * 0.15)}><rect x="${cx}" y="${roleY + 24}" width="${cw}" height="36" rx="18" fill="none" stroke="${t.border}"/>`
+      + `<text x="${cx + 14}" y="${roleY + 48}" font-size="18">${esc(f)}</text></g>`;
     cx += cw + 12;
     return g;
   }).join('');
 
   const body = `
 <defs>
-  <linearGradient id="ng" x1="${tx}" y1="0" x2="${tx + name.length * nameSize * MONO}" y2="0" gradientUnits="userSpaceOnUse">
+  <linearGradient id="ng" x1="${nameLeft}" y1="0" x2="${nameRight}" y2="0" gradientUnits="userSpaceOnUse">
     <stop offset="0" stop-color="${t.accent}"/><stop offset="1" stop-color="${t.accent2}"/>
   </linearGradient>
-  <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="${t.border}"/></pattern>
-  <clipPath id="av"><rect x="${ax}" y="${ay}" width="${aw}" height="${ah}"/></clipPath>
+  <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
 </defs>
-<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="14" fill="url(#dots)" opacity=".55"/>
-<g shape-rendering="crispEdges" transform="translate(${ax} ${ay}) scale(${cell})">${pixelPaths(px, t.avatar)}</g>
-<g clip-path="url(#av)"><g class="wipe">
-  <rect x="${ax}" y="${ay}" width="${aw}" height="${ah}" fill="${t.surface}"/>
-  <rect x="${ax}" y="${ay + ah - 3}" width="${aw}" height="3" fill="${t.accent}"/>
-</g></g>
-${bracket(ax - 14, ay - 14, 1, 1)}${bracket(ax + aw + 14, ay - 14, -1, 1)}
-${bracket(ax - 14, ay + ah + 14, 1, -1)}${bracket(ax + aw + 14, ay + ah + 14, -1, -1)}
-<g class="rise" ${delay(0.4)}>${prompt(tx, 95, 'whoami', t, 22)}</g>
-<text x="${w - 48}" y="95" font-size="18" text-anchor="end" class="m rise" ${delay(0.5)}>github.com/${esc(config.username)}</text>
-${letters}
-<rect x="${cursorX}" y="135" width="16" height="86" fill="${t.accent}" class="blink"/>
-<text x="${tx}" y="268" font-size="34" class="rise" ${delay(1.7)}>${esc(config.role)}</text>
-<g class="rise" ${delay(1.9)}>
-  <path transform="translate(${tx} 288)" d="M8 0a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" fill="${t.accent}"/>
-  <text x="${tx + 28}" y="306" font-size="22" class="m">${esc(config.location)}</text>
+<g class="rise" ${delay(0.2)}>${prompt(gx, 56, 'whoami', t, 22)}</g>
+${background.join('')}
+${litGroups}
+<rect x="-220" y="${gy - 10}" width="200" height="${rows * step + 16}" fill="url(#sweep)" class="sweep"/>
+<text x="${gx}" y="${roleY}" font-size="34" class="b rise" ${delay(1.9)}>${esc(config.role)}</text>
+<g class="rise" ${delay(2.1)}>
+  <path transform="translate(${locX - 28} ${roleY - 19})" d="M8 0a8 8 0 0 0-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" fill="${t.accent}"/>
+  <text x="${w - gx}" y="${roleY - 2}" font-size="22" text-anchor="end" class="m">${esc(loc)}</text>
 </g>
 ${chips}`;
 
-  const css = `.wipe{animation:wipe ${LOOP}s steps(${px.H}) infinite both;transform:translateY(${ah}px)}
-@keyframes wipe{0%{transform:none}14%,100%{transform:translateY(${ah}px)}}`;
+  const css = `.lit{animation:lit ${LOOP}s ease-out infinite both}
+@keyframes lit{0%{opacity:.08}5%,92%{opacity:1}98%,100%{opacity:.08}}
+.sweep{animation:sweep ${LOOP}s ease-in-out infinite both;transform:translateX(${w + 440}px)}
+@keyframes sweep{0%,6%{transform:none}24%,100%{transform:translateX(${w + 440}px)}}`;
   return svg({ w, h, t, css, body, title: `${config.shortName}: ${config.role}, ${config.location}` });
 }
 
@@ -374,24 +373,36 @@ ${tiles}`;
 async function stats(t) {
   const w = 630, h = 300, s = data.totals;
   const metrics = [
-    ['Contributions', s.contributions], ['Commits', s.commits], ['Pull requests', s.prs],
-    ['Stars earned', s.stars], ['Public repos', s.repos], ['Followers', s.followers],
+    ['Contribs', s.contributions], ['Commits', s.commits], ['PRs', s.prs],
+    ['Issues', s.issues], ['Stars', s.stars], ['Repos', s.repos],
   ];
-  const cw = (w - 64) / 3;
-  const cells = metrics.map(([label, v], i) => {
-    const x = 32 + (i % 3) * cw, y = 130 + Math.floor(i / 3) * 100;
-    return `<g class="rise" ${delay(0.4 + i * 0.12)}>
-  <text x="${x}" y="${y}" font-size="40" class="b">${fmt(v)}</text>
-  <rect x="${x}" y="${y + 12}" width="28" height="4" rx="2" fill="${i < 3 ? t.accent : t.accent2}" class="grow" ${delay(0.6 + i * 0.12)}/>
-  <text x="${x}" y="${y + 42}" font-size="16" class="m">${esc(label)}</text>
-</g>`;
+  // Log scale, so 1 star and 60 commits are both visible.
+  const blocksFor = (v) => (v > 0 ? Math.min(9, 1 + Math.round(Math.log10(v) * 3)) : 0);
+  const slot = (w - 64) / metrics.length, bw = 56, bh = 14, gap = 4, base = 250;
+  const ramp = [t.grid[2], t.grid[3], t.grid[4]];
+  const towers = metrics.map(([label, v], i) => {
+    const n = blocksFor(v);
+    const cx = 32 + slot * i + slot / 2, x = cx - bw / 2;
+    const blocks = n
+      ? Array.from({ length: n }, (_, j) => {
+        const fill = j === n - 1 ? (i % 2 ? t.accent2 : t.accent) : ramp[Math.min(2, Math.floor((j * 3) / 9))];
+        return `<rect x="${x}" y="${base - (j + 1) * (bh + gap) + gap}" width="${bw}" height="${bh}" rx="3" fill="${fill}" class="drop" ${delay(0.4 + i * 0.15 + j * 0.07)}/>`;
+      }).join('')
+      : `<rect x="${x + 0.5}" y="${base - bh + 0.5}" width="${bw - 1}" height="${bh - 1}" rx="3" fill="none" stroke="${t.border}" stroke-dasharray="4 3"/>`;
+    const top = base - Math.max(n, 1) * (bh + gap) + gap;
+    return `${blocks}
+<text x="${cx}" y="${top - 12}" font-size="22" text-anchor="middle" class="b rise" ${delay(0.6 + i * 0.15 + n * 0.07)}>${fmt(v)}</text>
+<text x="${cx}" y="${base + 28}" font-size="15" text-anchor="middle" class="m">${esc(label)}</text>`;
   }).join('\n');
   const body = `
 <g class="rise" ${delay(0.1)}>${prompt(32, 52, 'gh stats', t)}</g>
-<text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">past year</text>
+<text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">past year · log scale</text>
 ${sampleChip(180, 52, t)}
-${cells}`;
-  return svg({ w, h, t, body, title: `GitHub stats for the past year: ${metrics.map(([l, v]) => `${v} ${l.toLowerCase()}`).join(', ')}${sample ? ' (sample data)' : ''}` });
+<line x1="32" y1="${base + 6}" x2="${w - 32}" y2="${base + 6}" stroke="${t.border}" stroke-width="2"/>
+${towers}`;
+  const css = `.drop{animation:drop ${LOOP}s cubic-bezier(.3,1.3,.6,1) infinite both}
+@keyframes drop{0%{opacity:0;transform:translateY(-90px)}5%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}`;
+  return svg({ w, h, t, css, body, title: `GitHub stats for the past year: ${metrics.map(([l, v]) => `${v} ${l.toLowerCase()}`).join(', ')}${sample ? ' (sample data)' : ''}` });
 }
 
 const LANG_COLORS = {
@@ -571,7 +582,6 @@ ${prompt(40, 52, `echo "thanks for stopping by"`, t)}
 await mkdir(cardsDir, { recursive: true });
 for (const f of await readdir(cardsDir)) if (f.endsWith('.svg')) await unlink(path.join(cardsDir, f));
 
-const px = await avatarPixels();
 const files = [];
 for (const mode of ['dark', 'light']) {
   const t = config.theme[mode];
@@ -580,7 +590,7 @@ for (const mode of ['dark', 'light']) {
     await writeFile(path.join(cardsDir, file), content);
     files.push(file);
   };
-  await out('header', await header(t, mode, px));
+  await out('header', await header(t));
   await out('about', await about(t));
   await out('stack', await stack(t, mode));
   await out('stats', await stats(t));
@@ -617,7 +627,7 @@ ${pic('streak', `Contribution graph: current streak ${s.current} days, longest $
 
 ${config.projects.slice(0, 4).map((p, i) => `<a href="${esc(p.url)}">${pic(`project-${i + 1}`, `${p.title || p.name}: ${p.description}`, '49%')}</a>`).join('\n')}
 
-${config.links.slice(0, 4).map((l, i) => `<a href="${esc(l.url)}">${pic(`link-${i + 1}`, `${l.label}: ${l.handle || ''}`, '23%')}</a>`).join('\n')}
+${config.links.slice(0, 4).map((l, i) => `<a href="${esc(l.url)}">${pic(`link-${i + 1}`, `${l.label}: ${l.handle || ''}`, config.links.length > 3 ? '23%' : '32%')}</a>`).join('\n')}
 
 ${pic('footer', sample ? 'Sample data until the first refresh' : `Last updated ${(data.fetchedAt || '').slice(0, 10)}`, '100%')}
 

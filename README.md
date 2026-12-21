@@ -22,7 +22,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/stats-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/stats-light.svg">
-  <img src="profile/cards/stats-dark.svg" alt="GitHub stats: 66 contributions and 64 commits in the past year" width="49%">
+  <img src="profile/cards/stats-dark.svg" alt="GitHub stats: 65 contributions and 63 commits in the past year" width="49%">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/languages-dark.svg">
@@ -33,7 +33,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/streak-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/streak-light.svg">
-  <img src="profile/cards/streak-dark.svg" alt="Contribution graph: current streak 1 days, longest 3 days" width="100%">
+  <img src="profile/cards/streak-dark.svg" alt="Contribution graph: current streak 0 days, longest 3 days" width="100%">
 </picture>
 
 <a href="https://github.com/zieptung/StudentCourseRegistrationSystem"><picture>
@@ -57,25 +57,20 @@
   <img src="profile/cards/project-4-dark.svg" alt="Student Portal: Web portal for admins, teachers and students with Excel import." width="49%">
 </picture></a>
 
-<a href="https://github.com/zieptung"><picture>
+<a href="mailto:dieptung20102005@gmail.com"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-1-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-1-light.svg">
-  <img src="profile/cards/link-1-dark.svg" alt="GitHub: @zieptung" width="23%">
-</picture></a>
-<a href="mailto:dieptung20102005@gmail.com"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-2-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-2-light.svg">
-  <img src="profile/cards/link-2-dark.svg" alt="Gmail: Email me" width="23%">
+  <img src="profile/cards/link-1-dark.svg" alt="Gmail: Email me" width="32%">
 </picture></a>
 <a href="https://www.linkedin.com/in/di%E1%BB%87p-t%C3%B9ng-803266297/"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-3-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-3-light.svg">
-  <img src="profile/cards/link-3-dark.svg" alt="LinkedIn: Diep Tung" width="23%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-2-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-2-light.svg">
+  <img src="profile/cards/link-2-dark.svg" alt="LinkedIn: Diep Tung" width="32%">
 </picture></a>
 <a href="https://www.facebook.com/Tungduhoc05"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-4-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-4-light.svg">
-  <img src="profile/cards/link-4-dark.svg" alt="Facebook: Tungduhoc05" width="23%">
+  <source media="(prefers-color-scheme: dark)" srcset="profile/cards/link-3-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="profile/cards/link-3-light.svg">
+  <img src="profile/cards/link-3-dark.svg" alt="Facebook: Tungduhoc05" width="32%">
 </picture></a>
 
 <picture>
