@@ -16,7 +16,7 @@ const UA = { 'User-Agent': `${login}-profile-cards` };
 async function getJson(url, headers = {}) {
   const auth = token ? { Authorization: `Bearer ${token}` } : {};
   const res = await fetch(url, { headers: { ...UA, ...auth, Accept: 'application/vnd.github+json', ...headers } });
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+  if (!res.ok) throw Object.assign(new Error(`${res.status} ${res.statusText} for ${url}`), { status: res.status });
   return res.json();
 }
 
@@ -104,6 +104,24 @@ async function viaPublic() {
   };
 }
 
+// The repos named in config.showRepos, in that order. "name" means one of your own;
+// "owner/name" also works. A wrong name or a private repo is skipped with a warning.
+async function viaShowRepos() {
+  const warn = (msg) => console.log(`${process.env.GITHUB_ACTIONS ? '::warning file=profile/config.json::' : 'Warning: '}${msg}`);
+  const found = await Promise.all((config.showRepos || []).map(async (name) => {
+    const [owner, repo] = name.includes('/') ? name.split('/') : [login, name];
+    try {
+      const r = await getJson(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
+      if (r.private) return warn(`showRepos: "${name}" is private, so it is not shown.`);
+      return { key: name, name: r.name, url: r.html_url, description: r.description || '', language: r.language || '', stars: r.stargazers_count, topics: r.topics || [] };
+    } catch (err) {
+      if (err.status !== 404) throw err;
+      return warn(`showRepos: no public repo called "${name}", so it is not shown.`);
+    }
+  }));
+  return found.filter(Boolean);
+}
+
 let raw;
 if (token) {
   try {
@@ -112,15 +130,15 @@ if (token) {
     console.log(`GraphQL failed (${err.message}); trying public endpoints.`);
   }
 }
-if (!raw) {
-  try {
-    raw = await viaPublic();
-  } catch (err) {
-    if (token) throw err; // In Actions a failure should be visible.
-    console.log(`No GITHUB_TOKEN and public fetch failed (${err.message}).`);
-    console.log('Cards will be drawn with sample data. Set GITHUB_TOKEN to fetch real numbers.');
-    process.exit(0);
-  }
+let showcase;
+try {
+  raw ||= await viaPublic();
+  showcase = await viaShowRepos();
+} catch (err) {
+  if (token) throw err; // In Actions a failure should be visible.
+  console.log(`No GITHUB_TOKEN and public fetch failed (${err.message}).`);
+  console.log('Cards will be drawn with sample data. Set GITHUB_TOKEN to fetch real numbers.');
+  process.exit(0);
 }
 
 const data = {
@@ -133,6 +151,7 @@ const data = {
     followers: raw.followers,
   },
   repos: raw.repos,
+  showcase,
   calendar: raw.calendar,
 };
 

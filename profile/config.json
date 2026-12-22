@@ -9,6 +9,12 @@
     "REST APIs",
     "Information Systems"
   ],
+  "showRepos": [
+    "StudentCourseRegistrationSystem",
+    "student-api",
+    "Portfolio",
+    "btaplon"
+  ],
   "theme": {
     "dark": {
       "bg": "#0d1117",
@@ -129,55 +135,43 @@
       "icon": "git"
     }
   ],
-  "projects": [
-    {
-      "name": "StudentCourseRegistrationSystem",
+  "repoDetails": {
+    "StudentCourseRegistrationSystem": {
       "title": "Course Registration",
-      "url": "https://github.com/zieptung/StudentCourseRegistrationSystem",
       "description": "Desktop app for course sign-up with student, teacher and admin roles.",
-      "language": "C#",
       "tags": [
         "WinForms",
         "SQL",
         "CRUD"
       ]
     },
-    {
-      "name": "student-api",
+    "student-api": {
       "title": "Student API",
-      "url": "https://github.com/zieptung/student-api",
       "description": "RESTful API to manage students, built in MVC style.",
-      "language": "JavaScript",
       "tags": [
         "Express",
         "MySQL",
         "REST"
       ]
     },
-    {
-      "name": "Portfolio",
+    "Portfolio": {
       "title": "Portfolio",
-      "url": "https://github.com/zieptung/Portfolio",
       "description": "My personal portfolio site with projects and CV.",
-      "language": "JavaScript",
       "tags": [
         "Web",
         "UI"
       ]
     },
-    {
-      "name": "btaplon",
+    "btaplon": {
       "title": "Student Portal",
-      "url": "https://github.com/zieptung/btaplon",
       "description": "Web portal for admins, teachers and students with Excel import.",
-      "language": "PHP",
       "tags": [
         "PHP",
         "MySQL",
         "Web"
       ]
     }
-  ],
+  },
   "links": [
     {
       "label": "Gmail",

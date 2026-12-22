@@ -563,15 +563,40 @@ ${stat(252, s.longest, s.longest === 1 ? 'day' : 'days', 'longest streak', 2, t.
   return svg({ w, h, t, body, title: `Contribution graph: ${total} contributions in the past year, current streak ${s.current} days, longest streak ${s.longest} days${sample ? ' (sample data)' : ''}` });
 }
 
-async function project(t, p) {
-  const w = 630, h = 210;
-  const repo = data.repos.find((r) => r.name.toLowerCase() === p.name.toLowerCase());
-  const stars = repo ? repo.stars : 0;
+// The repos picked in config.showRepos. GitHub supplies the text; config.repoDetails can
+// override the title, description and tags of any of them.
+const details = Object.fromEntries(Object.entries(config.repoDetails || {}).map(([k, v]) => [k.toLowerCase(), v]));
+const fetched = (name) => {
+  if (data.showcase) {
+    const hit = data.showcase.find((r) => r.key.toLowerCase() === name.toLowerCase());
+    if (!hit) console.log(`showRepos: no fetched data for "${name}", so it is not shown. Check the name, then run npm run build.`);
+    return hit;
+  }
+  return { key: name, name: name.split('/').pop(), url: `https://github.com/${name.includes('/') ? name : `${config.username}/${name}`}` };
+};
+const showcase = (config.showRepos || []).map(fetched).filter(Boolean)
+  .map((r) => {
+    const own = details[r.key.toLowerCase()] || {};
+    return {
+      name: r.name, url: r.url, stars: r.stars || 0, language: r.language || '',
+      title: own.title || r.name,
+      description: own.description || r.description || '',
+      tags: own.tags || r.topics || [],
+    };
+  });
+const projectAlt = (p) => (p.description ? `${p.title}: ${p.description}` : p.title);
+// Cards go two to a row; an odd one out at the end fills its row.
+const isWide = (i) => i === showcase.length - 1 && i % 2 === 0;
+
+async function project(t, p, wide) {
+  const w = wide ? 1280 : 630, h = 210;
+  const { stars } = p;
   const lines = wrap(p.description, 18, w - 72, 2);
   const langColor = LANG_COLORS[p.language] || t.accent;
-  let x = 40 + textWidth(p.language, 16) + 24 + 18;
-  const tags = (p.tags || []).slice(0, 3).map((tag) => {
+  let x = p.language ? 40 + textWidth(p.language, 16) + 24 + 18 : 36;
+  const tags = p.tags.slice(0, wide ? 6 : 3).map((tag) => {
     const tw = textWidth(tag, 14) + 20;
+    if (x + tw > w - 24) return '';
     const g = `<rect x="${x}" y="160" width="${tw}" height="26" rx="13" fill="none" stroke="${t.border}"/><text x="${x + 10}" y="178" font-size="14" class="m">${esc(tag)}</text>`;
     x += tw + 8;
     return g;
@@ -580,17 +605,17 @@ async function project(t, p) {
 <rect x="0" y="22" width="4" height="${h - 44}" rx="2" fill="${t.accent}" class="growy" ${delay(0.2)}/>
 <g class="rise" ${delay(0.3)}>
   <path transform="translate(36 38)" d="M2 0h14a2 2 0 0 1 2 2v20l-4-3-4 3V16H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z" fill="none" stroke="${t.muted}" stroke-width="2" stroke-linejoin="round"/>
-  <text x="66" y="58" font-size="26" class="b">${esc(fit(p.title || p.name, 26, w - 180))}</text>
+  <text x="66" y="58" font-size="26" class="b">${esc(fit(p.title, 26, w - 180))}</text>
 </g>
 <g class="rise" ${delay(0.3)}>${arrow(w - 46, 40, t.muted)}</g>
 ${stars > 0 ? `<g class="rise" ${delay(0.4)}>${star(w - 96, 50, 9, t.hash)}<text x="${w - 82}" y="57" font-size="17" class="m">${stars}</text></g>` : ''}
 ${lines.map((l, i) => `<text x="36" y="${104 + i * 26}" font-size="18" class="m rise" ${delay(0.5 + i * 0.1)}>${esc(l)}</text>`).join('')}
 <g class="rise" ${delay(0.8)}>
-  <circle cx="44" cy="173" r="8" fill="${langColor}"/>
-  <text x="60" y="179" font-size="16">${esc(p.language)}</text>
+  ${p.language ? `<circle cx="44" cy="173" r="8" fill="${langColor}"/>
+  <text x="60" y="179" font-size="16">${esc(p.language)}</text>` : ''}
   ${tags}
 </g>`;
-  return svg({ w, h, t, body, title: `Project ${p.title || p.name}: ${p.description}` });
+  return svg({ w, h, t, body, title: `Project ${projectAlt(p)}` });
 }
 
 async function link(t, mode, l) {
@@ -637,7 +662,7 @@ for (const mode of ['dark', 'light']) {
   await out('stats', await stats(t));
   await out('languages', await languages(t));
   await out('streak', await streak(t));
-  for (const [i, p] of config.projects.slice(0, 4).entries()) await out(`project-${i + 1}`, await project(t, p));
+  for (const [i, p] of showcase.entries()) await out(`project-${i + 1}`, await project(t, p, isWide(i)));
   for (const [i, l] of config.links.slice(0, 4).entries()) await out(`link-${i + 1}`, await link(t, mode, l));
   await out('footer', await footer(t));
 }
@@ -663,7 +688,7 @@ const pic = (name, alt, width) => `<picture>`
 
 const s = streaks(data.calendar);
 const langs = languageShares();
-const projects = config.projects.slice(0, 4).map((p, i) => `<a href="${esc(p.url)}">${pic(`project-${i + 1}`, `${p.title || p.name}: ${p.description}`, HALF)}</a>`);
+const projects = showcase.map((p, i) => `<a href="${esc(p.url)}">${pic(`project-${i + 1}`, projectAlt(p), isWide(i) ? FULL : HALF)}</a>`);
 const links = config.links.slice(0, 4).map((l, i) => `<a href="${esc(l.url)}">${pic(`link-${i + 1}`, `${l.label}: ${l.handle || ''}`, config.links.length > 3 ? QUARTER : THIRD)}</a>`);
 const rows = [
   [pic('header', `${config.shortName}, ${config.role} in ${config.location}`, FULL)],
@@ -672,7 +697,7 @@ const rows = [
   [pic('stats', `GitHub stats: ${data.totals.contributions} contributions and ${data.totals.commits} commits in the past year`, HALF),
     pic('languages', `Top languages: ${langs.map((l) => l.name).join(', ')}`, HALF)],
   [pic('streak', `Contribution graph: current streak ${s.current} days, longest ${s.longest} days`, FULL)],
-  ...[0, 2].map((i) => projects.slice(i, i + 2)).filter((r) => r.length),
+  ...projects.map((_, i) => projects.slice(i, i + 2)).filter((_, i) => i % 2 === 0),
 ];
 const row = (cells, sep = GAP) => `<p>${cells.join(sep)}</p>`;
 const readme = `<!-- Generated by profile/render.mjs. Edit profile/config.json instead of this file. -->
