@@ -128,8 +128,42 @@ const star = (cx, cy, r, color) => {
   return `<polygon points="${pts}" fill="${color}"/>`;
 };
 
-const prompt = (x, y, cmd, t, size = 20) =>
-  `<text x="${x}" y="${y}" font-size="${size}"><tspan fill="${t.accent}" class="b">$</tspan><tspan fill="${t.text}"> ${esc(cmd)}</tspan></text>`;
+// A shell prompt that types itself: a cover the colour of the card shrinks one letter at
+// a time, at an uneven human pace, with the cursor on its edge. The cursor blinks once the
+// typing stops, and the command is deleted again just before the loop restarts. With
+// `stay` the cursor keeps blinking until then; otherwise it leaves after a few blinks.
+// Use at most one per card, because the keyframe names are fixed.
+const prompt = (x, y, cmd, t, { size = 20, start = 0.4, pace = 0.06, stay = false } = {}) => {
+  const n = cmd.length, cw = textWidth('0', size), x0 = x + 2 * cw;
+  const pct = (sec) => `${((sec / LOOP) * 100).toFixed(2)}%`;
+  const steps = [[0, 0]];
+  let at = start;
+  for (let i = 1; i <= n; i++) {
+    steps.push([at, i]);
+    at += pace * (0.5 + noise(i, n) + (cmd[i] === ' ' ? 0.6 : 0));
+  }
+  const typed = at;
+  const erase = LOOP - 0.25 - n * 0.025;
+  for (let i = 1; i <= n; i++) steps.push([erase + i * 0.025, n - i]);
+
+  const blinks = [[0, 1]];
+  const end = stay ? erase : typed + 2.2;
+  let on = true;
+  for (let sec = typed + 0.5; sec < end - 0.1; sec += 0.53) blinks.push([sec, (on = !on) ? 1 : 0]);
+  blinks.push([end, stay ? 1 : 0]);
+  if (!stay) blinks.push([erase, 1]);
+
+  const frames = (list, css) => list.map(([sec, v]) => `${pct(sec)}{${css(v)}}`).join('');
+  return `<style>
+.cover{transform-box:fill-box;transform-origin:right center;transform:scaleX(0);animation:cover ${LOOP}s step-end infinite}
+.caret{animation:caret ${LOOP}s step-end infinite}.caret rect{opacity:${stay ? 1 : 0};animation:blink ${LOOP}s step-end infinite}
+@keyframes cover{${frames(steps, (i) => `transform:scaleX(${+(1 - i / n).toFixed(4)})`)}}
+@keyframes caret{${frames(steps, (i) => `transform:translateX(${+((i - n) * cw).toFixed(1)}px)`)}}
+@keyframes blink{${frames(blinks, (v) => `opacity:${v}`)}}</style>
+<text x="${x}" y="${y}" font-size="${size}"><tspan fill="${t.accent}" class="b">$</tspan><tspan fill="${t.text}"> ${esc(cmd)}</tspan></text>
+<rect x="${x0}" y="${y - size}" width="${n * cw}" height="${size * 1.4}" fill="${t.surface}" class="cover"/>
+<g class="caret"><rect x="${x0 + n * cw + 3}" y="${y - size * 0.85}" width="${size * 0.55}" height="${size * 1.1}" fill="${t.accent}"/></g>`;
+};
 
 const sampleChip = (x, y, t) => sample
   ? `<g><rect x="${x}" y="${y - 19}" width="${textWidth('Sample data', 14) + 20}" height="26" rx="13" fill="none" stroke="${t.hash}"/>`
@@ -171,12 +205,10 @@ text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:n
 .pop{transform-box:fill-box;transform-origin:center;animation:pop ${LOOP}s cubic-bezier(.3,1.4,.5,1) infinite both}
 .grow{transform-box:fill-box;transform-origin:left center;animation:grow ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
 .growy{transform-box:fill-box;transform-origin:center top;animation:growy ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
-.blink{animation:blink 1.1s steps(1) infinite}
 @keyframes rise{0%{opacity:0;transform:translateY(14px)}7%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}6%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
 @keyframes grow{0%{transform:scaleX(0)}12%,100%{transform:none}}
 @keyframes growy{0%{transform:scaleY(0)}12%,100%{transform:none}}
-@keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
 const delay = (s) => `style="animation-delay:${s.toFixed(2)}s"`;
@@ -301,7 +333,7 @@ async function header(t) {
     <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
   </linearGradient>
 </defs>
-<g class="rise" ${delay(0.2)}>${prompt(gx, 56, 'whoami', t, 22)}</g>
+${prompt(gx, 56, 'whoami', t, { size: 22, pace: 0.11 })}
 ${background.join('')}
 ${litGroups}
 <rect x="-220" y="${gy - 10}" width="200" height="${rows * step + 16}" fill="url(#sweep)" class="sweep"/>
@@ -328,12 +360,12 @@ async function about(t) {
     const ref = r.tag === 'HEAD' ? `(HEAD -&gt; main)` : `(tag: ${esc(r.tag)})`;
     const refColor = r.tag === 'HEAD' ? t.good : t.accent;
     const dot = i === 0
-      ? `<circle cx="${gx}" cy="${y - 7}" r="8" fill="${t.accent}" class="pop" ${delay(0.8 + i * 0.7)}/>`
-      : `<circle cx="${gx}" cy="${y - 7}" r="7" fill="${t.surface}" stroke="${t.accent}" stroke-width="3" class="pop" ${delay(0.8 + i * 0.7)}/>`;
+      ? `<circle cx="${gx}" cy="${y - 7}" r="8" fill="${t.accent}" class="dot d${i}"/>`
+      : `<circle cx="${gx}" cy="${y - 7}" r="7" fill="${t.surface}" stroke="${t.accent}" stroke-width="3" class="dot d${i}"/>`;
     return `${dot}
 <text x="${gx + 30}" y="${y}" font-size="21"><tspan fill="${t.hash}">${esc(r.hash)}</tspan> <tspan fill="${refColor}" class="b">${ref}</tspan> <tspan fill="${t.text}">${esc(r.message)}</tspan></text>
 <text x="${w - 48}" y="${y}" font-size="18" text-anchor="end" class="m">${esc(r.when)}</text>
-<rect x="${gx + 22}" y="${y - 28}" width="${w - gx - 50}" height="40" fill="${t.surface}" class="type" ${delay(0.8 + i * 0.7)}/>`;
+<rect x="${gx + 22}" y="${y - 28}" width="${w - gx - 50}" height="40" fill="${t.surface}" class="type l${i}"/>`;
   }).join('\n');
 
   const body = `
@@ -341,11 +373,18 @@ async function about(t) {
 <line x1="1" y1="46" x2="${w - 1}" y2="46" stroke="${t.border}"/>
 <circle cx="30" cy="24" r="7" fill="#ff5f57"/><circle cx="54" cy="24" r="7" fill="#febc2e"/><circle cx="78" cy="24" r="7" fill="#28c840"/>
 <text x="${w / 2}" y="30" font-size="16" text-anchor="middle" class="m">${esc(config.username)}@github: ~/about</text>
-<g class="rise" ${delay(0.3)}>${prompt(40, 96, 'git log --graph --oneline', t)}</g>
-<line x1="${gx}" y1="${top - 7}" x2="${gx}" y2="${top + (rows.length - 1) * gap - 7}" stroke="${t.border}" stroke-width="3" class="growy" ${delay(0.6)}/>
+${prompt(40, 96, 'git log --graph --oneline', t)}
+<line x1="${gx}" y1="${top - 7}" x2="${gx}" y2="${top + (rows.length - 1) * gap - 7}" stroke="${t.border}" stroke-width="3" class="graph"/>
 ${lines}`;
-  const css = `.type{animation:type ${LOOP}s steps(40) infinite both;transform:translateX(${w}px)}
-@keyframes type{0%{transform:none}9%,100%{transform:translateX(${w}px)}}`;
+  // The log prints only after the command is typed, and clears before it is deleted, so
+  // these run on the loop's own clock instead of using delays.
+  const at = (sec) => `${((sec / LOOP) * 100).toFixed(2)}%`;
+  const from = (i) => 2.2 + i * 0.7;
+  const css = `.type{transform:translateX(${w}px)}.dot,.graph{transform-box:fill-box;transform-origin:center}.graph{transform-origin:center top;animation:graph ${LOOP}s linear infinite}
+@keyframes graph{0%,${at(2.2)}{opacity:1;transform:scaleY(0)}${at(from(rows.length - 1))},92%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}
+${rows.map((_, i) => `.l${i}{animation:l${i} ${LOOP}s steps(40) infinite}.d${i}{animation:d${i} ${LOOP}s ease-out infinite}
+@keyframes l${i}{0%,${at(from(i))}{transform:none}${at(from(i) + 1)},94%{transform:translateX(${w}px)}94.01%,100%{transform:none}}
+@keyframes d${i}{0%,${at(from(i))}{opacity:0;transform:scale(.4)}${at(from(i) + 0.4)},92%{opacity:1;transform:none}94%,100%{opacity:0;transform:none}}`).join('\n')}`;
   return svg({ w, h, t, css, body, title: `About: ${rows.map((r) => r.message).join('; ')}` });
 }
 
@@ -365,7 +404,7 @@ async function stack(t, mode) {
 </g>`;
   }).join('\n');
   const body = `
-<g class="rise" ${delay(0.1)}>${prompt(40, 56, 'ls ~/stack', t)}</g>
+${prompt(40, 56, 'ls ~/stack', t)}
 <text x="${w - 48}" y="56" font-size="18" text-anchor="end" class="m">${items.length} tools</text>
 ${tiles}`;
   return svg({ w, h, t, body, title: `Tech stack: ${items.map((i) => i.name).join(', ')}` });
@@ -396,7 +435,7 @@ async function stats(t) {
 <text x="${cx}" y="${base + 28}" font-size="15" text-anchor="middle" class="m">${esc(label)}</text>`;
   }).join('\n');
   const body = `
-<g class="rise" ${delay(0.1)}>${prompt(32, 52, 'gh stats', t)}</g>
+${prompt(32, 52, 'gh stats', t, { pace: 0.1 })}
 <text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">past year · log scale</text>
 ${sampleChip(180, 52, t)}
 <line x1="32" y1="${base + 6}" x2="${w - 32}" y2="${base + 6}" stroke="${t.border}" stroke-width="2"/>
@@ -454,7 +493,7 @@ async function languages(t) {
   }).join('\n');
   const body = `
 <defs><clipPath id="bar"><rect x="${bx}" y="92" width="${bw}" height="14" rx="7"/></clipPath></defs>
-<g class="rise" ${delay(0.1)}>${prompt(32, 52, 'cat languages', t)}</g>
+${prompt(32, 52, 'cat languages', t)}
 <text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">${config.languageWeighting === 'bytes' ? 'by code size' : 'share per repo'}</text>
 ${sampleChip(232, 52, t)}
 <rect x="${bx}" y="92" width="${bw}" height="14" rx="7" fill="${t.bg}"/>
@@ -514,7 +553,7 @@ async function streak(t) {
   <text x="${px}" y="${y + 24}" font-size="15" class="m">${label}</text></g>`;
 
   const body = `
-<g class="rise" ${delay(0.1)}>${prompt(40, 52, 'git log --since="1 year ago"', t)}</g>
+${prompt(40, 52, 'git log --since="1 year ago"', t)}
 ${sampleChip(470, 52, t)}
 <text x="${w - 48}" y="52" font-size="16" text-anchor="end" class="m">${pretty(cal[0].date)} - ${pretty(cal.at(-1).date)}</text>
 ${monthLabels}${dayLabels}
@@ -572,8 +611,7 @@ async function footer(t) {
   const day = (data.fetchedAt || new Date().toISOString()).slice(0, 10);
   const msg = sample ? 'sample data until the first refresh' : `last updated ${day}`;
   const body = `
-${prompt(40, 52, `echo "thanks for stopping by"`, t)}
-<rect x="${40 + textWidth('$ echo "thanks for stopping by"', 20) + 8}" y="35" width="11" height="22" fill="${t.accent}" class="blink"/>
+${prompt(40, 52, 'echo "thanks for stopping by"', t, { start: 1, pace: 0.09, stay: true })}
 <text x="${w - 48}" y="52" font-size="16" text-anchor="end" class="m">${esc(msg)} · refreshed daily by GitHub Actions</text>`;
   return svg({ w, h, t, body, title: `Footer: ${msg}` });
 }
