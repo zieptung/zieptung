@@ -27,10 +27,10 @@ text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:n
 </defs>
 <style>
 .cover{transform-box:fill-box;transform-origin:right center;transform:scaleX(0);animation:cover 12s step-end infinite}
-.caret{animation:caret 12s step-end infinite}.caret rect{opacity:0;animation:blink 12s step-end infinite}
+.caret{animation:caret 12s step-end infinite}.caret rect{animation:blink 12s step-end infinite}
 @keyframes cover{0.00%{transform:scaleX(1)}3.33%{transform:scaleX(0.8333)}4.32%{transform:scaleX(0.6667)}5.39%{transform:scaleX(0.5)}6.52%{transform:scaleX(0.3333)}7.89%{transform:scaleX(0.1667)}9.03%{transform:scaleX(0)}96.88%{transform:scaleX(0.1667)}97.08%{transform:scaleX(0.3333)}97.29%{transform:scaleX(0.5)}97.50%{transform:scaleX(0.6667)}97.71%{transform:scaleX(0.8333)}97.92%{transform:scaleX(1)}}
 @keyframes caret{0.00%{transform:translateX(-79.2px)}3.33%{transform:translateX(-66px)}4.32%{transform:translateX(-52.8px)}5.39%{transform:translateX(-39.6px)}6.52%{transform:translateX(-26.4px)}7.89%{transform:translateX(-13.2px)}9.03%{transform:translateX(0px)}96.88%{transform:translateX(-13.2px)}97.08%{transform:translateX(-26.4px)}97.29%{transform:translateX(-39.6px)}97.50%{transform:translateX(-52.8px)}97.71%{transform:translateX(-66px)}97.92%{transform:translateX(-79.2px)}}
-@keyframes blink{0.00%{opacity:1}13.73%{opacity:0}18.15%{opacity:1}22.57%{opacity:0}26.98%{opacity:1}27.90%{opacity:0}96.67%{opacity:1}}</style>
+@keyframes blink{0.00%{opacity:1}13.73%{opacity:0}18.15%{opacity:1}22.57%{opacity:0}26.98%{opacity:1}31.40%{opacity:0}35.82%{opacity:1}40.23%{opacity:0}44.65%{opacity:1}49.07%{opacity:0}53.48%{opacity:1}57.90%{opacity:0}62.32%{opacity:1}66.73%{opacity:0}71.15%{opacity:1}75.57%{opacity:0}79.98%{opacity:1}84.40%{opacity:0}88.82%{opacity:1}93.23%{opacity:0}96.67%{opacity:1}}</style>
 <text x="42" y="56" font-size="22"><tspan fill="#58a6ff" class="b">$</tspan><tspan fill="#e6edf3"> whoami</tspan></text>
 <rect x="68.4" y="34" width="79.19999999999999" height="30.799999999999997" fill="#161b22" class="cover"/>
 <g class="caret"><rect x="150.6" y="37.3" width="12.100000000000001" height="24.200000000000003" fill="#58a6ff"/></g>

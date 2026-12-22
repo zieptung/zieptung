@@ -129,11 +129,10 @@ const star = (cx, cy, r, color) => {
 };
 
 // A shell prompt that types itself: a cover the colour of the card shrinks one letter at
-// a time, at an uneven human pace, with the cursor on its edge. The cursor blinks once the
-// typing stops, and the command is deleted again just before the loop restarts. With
-// `stay` the cursor keeps blinking until then; otherwise it leaves after a few blinks.
+// a time, at an uneven human pace, with the cursor on its edge. Once the typing stops the
+// cursor keeps blinking until the command is deleted, just before the loop restarts.
 // Use at most one per card, because the keyframe names are fixed.
-const prompt = (x, y, cmd, t, { size = 20, start = 0.4, pace = 0.06, stay = false } = {}) => {
+const prompt = (x, y, cmd, t, { size = 20, start = 0.4, pace = 0.06 } = {}) => {
   const n = cmd.length, cw = textWidth('0', size), x0 = x + 2 * cw;
   const pct = (sec) => `${((sec / LOOP) * 100).toFixed(2)}%`;
   const steps = [[0, 0]];
@@ -147,16 +146,14 @@ const prompt = (x, y, cmd, t, { size = 20, start = 0.4, pace = 0.06, stay = fals
   for (let i = 1; i <= n; i++) steps.push([erase + i * 0.025, n - i]);
 
   const blinks = [[0, 1]];
-  const end = stay ? erase : typed + 2.2;
   let on = true;
-  for (let sec = typed + 0.5; sec < end - 0.1; sec += 0.53) blinks.push([sec, (on = !on) ? 1 : 0]);
-  blinks.push([end, stay ? 1 : 0]);
-  if (!stay) blinks.push([erase, 1]);
+  for (let sec = typed + 0.5; sec < erase - 0.1; sec += 0.53) blinks.push([sec, (on = !on) ? 1 : 0]);
+  blinks.push([erase, 1]);
 
   const frames = (list, css) => list.map(([sec, v]) => `${pct(sec)}{${css(v)}}`).join('');
   return `<style>
 .cover{transform-box:fill-box;transform-origin:right center;transform:scaleX(0);animation:cover ${LOOP}s step-end infinite}
-.caret{animation:caret ${LOOP}s step-end infinite}.caret rect{opacity:${stay ? 1 : 0};animation:blink ${LOOP}s step-end infinite}
+.caret{animation:caret ${LOOP}s step-end infinite}.caret rect{animation:blink ${LOOP}s step-end infinite}
 @keyframes cover{${frames(steps, (i) => `transform:scaleX(${+(1 - i / n).toFixed(4)})`)}}
 @keyframes caret{${frames(steps, (i) => `transform:translateX(${+((i - n) * cw).toFixed(1)}px)`)}}
 @keyframes blink{${frames(blinks, (v) => `opacity:${v}`)}}</style>
@@ -611,7 +608,7 @@ async function footer(t) {
   const day = (data.fetchedAt || new Date().toISOString()).slice(0, 10);
   const msg = sample ? 'sample data until the first refresh' : `last updated ${day}`;
   const body = `
-${prompt(40, 52, 'echo "thanks for stopping by"', t, { start: 1, pace: 0.09, stay: true })}
+${prompt(40, 52, 'echo "thanks for stopping by"', t, { start: 1, pace: 0.09 })}
 <text x="${w - 48}" y="52" font-size="16" text-anchor="end" class="m">${esc(msg)} · refreshed daily by GitHub Actions</text>`;
   return svg({ w, h, t, body, title: `Footer: ${msg}` });
 }
