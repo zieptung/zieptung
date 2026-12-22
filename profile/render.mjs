@@ -200,11 +200,9 @@ text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:n
 .b{font-weight:700}.m:not([fill]){fill:${t.muted}}
 .rise{animation:rise ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop ${LOOP}s cubic-bezier(.3,1.4,.5,1) infinite both}
-.grow{transform-box:fill-box;transform-origin:left center;animation:grow ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
 .growy{transform-box:fill-box;transform-origin:center top;animation:growy ${LOOP}s cubic-bezier(.2,.7,.2,1) infinite both}
 @keyframes rise{0%{opacity:0;transform:translateY(14px)}7%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}6%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
-@keyframes grow{0%{transform:scaleX(0)}12%,100%{transform:none}}
 @keyframes growy{0%{transform:scaleY(0)}12%,100%{transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
@@ -461,42 +459,50 @@ function languageShares() {
       totals.set(l.name, prev);
     }
   }
-  const all = [...totals.values()];
-  const total = all.reduce((s, l) => s + l.value, 0) || 1;
-  const list = all.map((l) => ({ ...l, pct: (l.value / total) * 100, color: l.color || LANG_COLORS[l.name] || '#8b949e' }))
-    .filter((l) => l.pct >= 1).sort((a, b) => b.pct - a.pct).slice(0, 6);
-  const shown = list.reduce((s, l) => s + l.pct, 0) || 1;
-  return list.map((l) => ({ ...l, bar: (l.pct / shown) * 100 }));
+  const all = [...totals.values()].sort((a, b) => b.value - a.value);
+  const total = all.reduce((s, l) => s + l.value, 0);
+  if (!total) return [];
+  const pct = (l) => (l.value / total) * 100;
+  const top = all.filter((l) => pct(l) >= 1).slice(0, 5);
+  const list = top.map((l) => ({ name: l.name, pct: pct(l) }));
+  list.push({ name: 'Other', other: true, pct: 100 - list.reduce((s, l) => s + l.pct, 0) });
+  // Whole percents that add up to exactly 100: round down, then give the leftover
+  // points to the largest remainders. Each point is one block on the card.
+  for (const l of list) l.blocks = Math.floor(l.pct + 1e-9);
+  const left = 100 - list.reduce((s, l) => s + l.blocks, 0);
+  [...list].sort((a, b) => (b.pct - b.blocks) - (a.pct - a.blocks)).slice(0, left).forEach((l) => l.blocks++);
+  return list.filter((l) => l.blocks > 0);
 }
 
 async function languages(t) {
   const w = 630, h = 300, langs = languageShares();
-  const bx = 32, bw = w - 64;
-  let acc = 0;
-  const segs = langs.map((l, i) => {
-    const x = bx + (acc / 100) * bw, sw = (l.bar / 100) * bw;
-    acc += l.bar;
-    return `<rect x="${x.toFixed(1)}" y="92" width="${Math.max(sw - 3, 2).toFixed(1)}" height="14" fill="${l.color}" class="grow" ${delay(0.4 + i * 0.15)}/>`;
-  }).join('');
-  const cols = langs.length <= 3 ? 1 : 2;
-  const colW = bw / cols;
-  const rows = langs.map((l, i) => {
-    const x = bx + (i % cols) * colW, y = (cols === 1 ? 160 : 156) + Math.floor(i / cols) * (cols === 1 ? 46 : 44);
-    return `<g class="rise" ${delay(0.6 + i * 0.12)}>
-  <circle cx="${x + 7}" cy="${y - 6}" r="7" fill="${l.color}"/>
-  <text x="${x + 24}" y="${y}" font-size="18">${esc(fit(l.name, 18, colW - 110))}</text>
-  <text x="${x + colW - 20}" y="${y}" font-size="18" text-anchor="end" class="m">${l.pct.toFixed(1)}%</text>
+  const color = (l, i) => t.langs[l.other ? t.langs.length - 1 : i];
+  const gx = 32, gy = 78, step = 20, cell = 17, size = step * 10 - (step - cell);
+  let n = 0;
+  const blocks = langs.map((l, i) => Array.from({ length: l.blocks }, () => {
+    const k = n++;
+    return `<rect x="${gx + (k % 10) * step}" y="${gy + Math.floor(k / 10) * step}" width="${cell}" height="${cell}" rx="3" fill="${color(l, i)}" class="pop" ${delay(1 + k * 0.015)}/>`;
+  }).join('')).join('\n');
+  const lx = gx + size + 36, gap = Math.min(40, size / langs.length);
+  const top = gy + (size - gap * langs.length) / 2 + gap / 2;
+  let before = 0;
+  const legend = langs.map((l, i) => {
+    const y = top + i * gap;
+    const d = delay(1 + before * 0.015);
+    before += l.blocks;
+    return `<g class="rise" ${d}>
+  <rect x="${lx}" y="${(y - 7).toFixed(1)}" width="14" height="14" rx="3" fill="${color(l, i)}"/>
+  <text x="${lx + 26}" y="${(y + 6.5).toFixed(1)}" font-size="18">${esc(fit(l.name, 18, w - 32 - lx - 26 - 60))}</text>
+  <text x="${w - 32}" y="${(y + 6.5).toFixed(1)}" font-size="18" text-anchor="end" class="m">${l.blocks}%</text>
 </g>`;
   }).join('\n');
   const body = `
-<defs><clipPath id="bar"><rect x="${bx}" y="92" width="${bw}" height="14" rx="7"/></clipPath></defs>
 ${prompt(32, 52, 'cat languages', t)}
 <text x="${w - 32}" y="52" font-size="16" text-anchor="end" class="m">${config.languageWeighting === 'bytes' ? 'by code size' : 'share per repo'}</text>
 ${sampleChip(232, 52, t)}
-<rect x="${bx}" y="92" width="${bw}" height="14" rx="7" fill="${t.bg}"/>
-<g clip-path="url(#bar)">${segs}</g>
-${rows}`;
-  return svg({ w, h, t, body, title: `Most used languages: ${langs.map((l) => `${l.name} ${l.pct.toFixed(0)}%`).join(', ')}${sample ? ' (sample data)' : ''}` });
+${blocks}
+${legend}`;
+  return svg({ w, h, t, body, title: `Most used languages: ${langs.map((l) => `${l.name} ${l.blocks}%`).join(', ')}${sample ? ' (sample data)' : ''}` });
 }
 
 function streaks(cal) {

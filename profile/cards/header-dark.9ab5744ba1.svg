@@ -5,11 +5,9 @@ text{font-family:JBM,ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}text:n
 .b{font-weight:700}.m:not([fill]){fill:#8b949e}
 .rise{animation:rise 12s cubic-bezier(.2,.7,.2,1) infinite both}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop 12s cubic-bezier(.3,1.4,.5,1) infinite both}
-.grow{transform-box:fill-box;transform-origin:left center;animation:grow 12s cubic-bezier(.2,.7,.2,1) infinite both}
 .growy{transform-box:fill-box;transform-origin:center top;animation:growy 12s cubic-bezier(.2,.7,.2,1) infinite both}
 @keyframes rise{0%{opacity:0;transform:translateY(14px)}7%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}6%,92%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
-@keyframes grow{0%{transform:scaleX(0)}12%,100%{transform:none}}
 @keyframes growy{0%{transform:scaleY(0)}12%,100%{transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}.lit{animation:lit 12s ease-out infinite both}
 @keyframes lit{0%{opacity:.08}5%,92%{opacity:1}98%,100%{opacity:.08}}
